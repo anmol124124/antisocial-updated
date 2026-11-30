@@ -540,6 +540,20 @@ describe('blog posts', async () => {
     assert.equal(cleanPostHtml('<a href="mailto:team@example.com">x</a>'), '<a href="mailto:team@example.com">x</a>');
   });
 
+  test('sponsored links keep their mark for search engines; nothing else is let through rel', () => {
+    assert.equal(cleanPostHtml('<a href="https://bioaro.com/" rel="sponsored">BioAro</a>'), '<a href="https://bioaro.com/" target="_blank" rel="sponsored noopener noreferrer">BioAro</a>');
+    assert.equal(cleanPostHtml('<a href="/shop" rel="nofollow opener">x</a>'), '<a href="/shop" rel="nofollow">x</a>');
+    assert.equal(cleanPostHtml('<a href="/shop" rel="opener">x</a>'), '<a href="/shop">x</a>');
+  });
+
+  test('a sponsor link must be a plain web address', async () => {
+    const { sponsorHref } = await import('@/lib/blog');
+    assert.equal(sponsorHref(' https://bioaro.com/ '), 'https://bioaro.com/');
+    assert.equal(sponsorHref('javascript:alert(1)'), null);
+    assert.equal(sponsorHref('bioaro.com'), null);
+    assert.equal(sponsorHref(null), null);
+  });
+
   test('CMS pictures go through /api/assets; any other picture is dropped', () => {
     const src = `/api/assets/${ID}?width=1600&quality=82&format=webp&withoutEnlargement=true`;
     assert.equal(bodyImageSrc(`https://cms.antisocialtalks.com/assets/${ID}?width=800`), src);

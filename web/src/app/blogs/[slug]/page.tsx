@@ -10,7 +10,7 @@ import { Reveal } from '@/components/ui/Reveal';
 import { Button } from '@/components/ui/Button';
 import { BlogCard } from '@/components/blog/BlogCard';
 import { cleanPostHtml, readingMinutes } from '@/lib/blog-html';
-import { formatPostDate, getBlogPostBySlug, getBlogPosts, postDate, postSlug } from '@/lib/blog';
+import { formatPostDate, getBlogPostBySlug, getBlogPosts, postDate, postSlug, sponsorHref } from '@/lib/blog';
 
 export const revalidate = 60;
 
@@ -23,10 +23,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
   if (!post) return { title: 'Post not found' };
-  const links = pageLinks(`/blogs/${slug}`, shareImage(post.cover_image, post.title, 630));
+  const links = pageLinks(`/blogs/${slug}`, shareImage(post.cover_image, post.cover_alt || post.title, 630));
+  const seoTitle = post.seo_title?.trim();
+  const description = post.meta_description?.trim()
+    ? metaDescription(post.meta_description, undefined, 300)
+    : metaDescription(post.summary || post.body?.replace(/<[^>]*>/g, ' '), `${post.title}, on the AntiSocialTalks blog.`);
   return {
-    title: post.title,
-    description: metaDescription(post.summary || post.body?.replace(/<[^>]*>/g, ' '), `${post.title}, on the AntiSocialTalks blog.`),
+    // An SEO title that already names the brand is used as it is, not followed by "| AntiSocialTalks" again.
+    title: seoTitle ? (/anti\s*social\s*talks/i.test(seoTitle) ? { absolute: seoTitle } : seoTitle) : post.title,
+    description,
     ...links,
     openGraph: {
       ...links.openGraph,
@@ -45,7 +50,7 @@ function articleJson(post: NonNullable<Awaited<ReturnType<typeof getBlogPostBySl
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: post.title,
-    description: post.summary || undefined,
+    description: post.meta_description || post.summary || undefined,
     datePublished: postDate(post) || undefined,
     dateModified: post.date_updated || postDate(post) || undefined,
     author: post.author ? { '@type': 'Person', name: post.author } : { '@type': 'Organization', name: 'AntiSocialTalks' },
@@ -63,6 +68,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   const html = cleanPostHtml(post.body);
   const date = formatPostDate(postDate(post));
+  const sponsor = post.sponsor_name?.trim();
+  const sponsorUrl = sponsorHref(post.sponsor_url);
   const more = all.filter((p) => p.id !== post.id).slice(0, 3);
 
   return (
@@ -87,7 +94,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               All posts
             </Link>
             <Reveal className="mx-auto max-w-3xl">
-              <p className="kicker mb-6 text-white/55">The Blog</p>
+              <p className="kicker mb-6 text-white/55">
+                The Blog{post.category && <span className="text-signal"> · {post.category}</span>}
+              </p>
               <h1 className="headline text-[clamp(2.25rem,5.5vw,4.25rem)]">{post.title}</h1>
               {post.summary && <p className="mt-6 text-[1.0625rem] leading-relaxed text-white/65 sm:text-lg">{post.summary}</p>}
               <p className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
@@ -97,6 +106,19 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 <span aria-hidden className="h-1 w-1 rounded-full bg-signal" />
                 <span>{readingMinutes(post.body)} min read</span>
               </p>
+              {sponsor && (
+                // Paid-for content says so up front, and the sponsor's link is marked "sponsored" for search engines.
+                <p className="mt-5 inline-flex flex-wrap items-center gap-x-2 rounded-full border border-white/15 px-4 py-1.5 text-xs text-white/70">
+                  <span>{post.sponsor_label?.trim() || 'Sponsored by'}:</span>
+                  {sponsorUrl ? (
+                    <a href={sponsorUrl} target="_blank" rel="sponsored noopener noreferrer" className="font-semibold text-white underline-offset-4 hover:underline">
+                      {sponsor}
+                    </a>
+                  ) : (
+                    <span className="font-semibold text-white">{sponsor}</span>
+                  )}
+                </p>
+              )}
             </Reveal>
           </Container>
         </header>
@@ -106,11 +128,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             <Container className="-mt-20 sm:-mt-28 lg:-mt-36">
               <Media
                 src={assetUrl(post.cover_image, { width: 1800, height: 1013 })}
-                alt={post.title}
+                alt={post.cover_alt || post.title}
                 priority
                 sizes="(max-width: 1200px) 100vw, 1100px"
                 className="relative z-10 mx-auto aspect-[16/9] max-w-5xl rounded-[1.25rem] shadow-2xl shadow-black/25"
               />
+              {post.cover_note && <p className="mx-auto mt-3 max-w-5xl text-center text-xs italic text-ink-mute">{post.cover_note}</p>}
             </Container>
           )}
 

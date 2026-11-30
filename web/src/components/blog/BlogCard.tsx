@@ -57,7 +57,9 @@ export function BlogCard({
         <div className={`flex flex-1 flex-col ${lead ? 'p-7 sm:p-9 lg:p-12' : 'p-6'}`}>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-mute">
             {lead && <span className="text-signal">Latest</span>}
-            {lead && date && <span aria-hidden className="h-1 w-1 rounded-full bg-signal" />}
+            {lead && (date || post.category) && <span aria-hidden className="h-1 w-1 rounded-full bg-signal" />}
+            {post.category && <span className="text-ink">{post.category}</span>}
+            {post.category && date && <span aria-hidden className="h-1 w-1 rounded-full bg-ink/25" />}
             {date && <time dateTime={postDate(post) || undefined}>{date}</time>}
             <span aria-hidden className="h-1 w-1 rounded-full bg-ink/25" />
             <span>{minutes} min read</span>

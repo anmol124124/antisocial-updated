@@ -12,10 +12,23 @@ export type BlogPost = {
   /** The date shown; empty = the day it was created. */
   published_at: string | null;
   author: string | null;
+  /** Shown next to the date, e.g. "Dubai culture". */
+  category?: string | null;
   cover_image: string | null;
+  /** What the cover shows (its alt text). Empty = the cover is treated as decoration on cards, the title on the post. */
+  cover_alt?: string | null;
+  /** Small note under the cover on the post page, e.g. "Editorial illustration, not a photograph". */
+  cover_note?: string | null;
   summary: string | null;
   /** HTML from the CMS editor: always shown through cleanPostHtml(). */
   body: string | null;
+  /** For Google and link previews; empty = the title / the summary. */
+  seo_title?: string | null;
+  meta_description?: string | null;
+  /** A sponsored post: "<label>: <name>", linked to the sponsor's site as a sponsored link. */
+  sponsor_label?: string | null;
+  sponsor_name?: string | null;
+  sponsor_url?: string | null;
   date_created?: string | null;
   date_updated?: string | null;
 };
@@ -34,6 +47,12 @@ export function formatPostDate(iso: string | null, month: 'long' | 'short' = 'lo
   if (!iso) return null;
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-GB', { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' });
+}
+
+/** The sponsor's website, only if it is a plain web address. */
+export function sponsorHref(url: string | null | undefined): string | null {
+  const u = (url || '').trim();
+  return /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : null;
 }
 
 const time = (post: BlogPost) => new Date(postDate(post) || 0).getTime() || 0;

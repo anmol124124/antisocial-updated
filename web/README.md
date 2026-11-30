@@ -67,6 +67,18 @@ kept, and pictures inserted from the CMS library are served through `/api/assets
 Drafts never show: the website policy can only read published posts, and the
 query filters on it too. Leave the slug empty to make it from the title.
 
+Optional per post: **SEO title** and **Meta description** (for Google and link
+previews; empty = the title and the summary; an SEO title that already names
+AntiSocial Talks is not followed by "| AntiSocialTalks" again), **Category** (next
+to the date), **Cover alt** and **Cover note** (a line under the cover), and
+**Sponsor label / name / URL** for a sponsored post: shown at the top as e.g.
+"Wellness series sponsor: BioAro", the link marked `rel="sponsored"`. A
+`sponsored`, `nofollow` or `ugc` mark set on a link in the body is kept too.
+
+A batch of posts (e.g. written in a Google Doc) can be added with
+`node cms/scripts/import-blog-posts.mjs <folder>`: `posts.json` plus `files/`.
+Posts whose slug is already in the CMS are skipped, so it is safe to re-run.
+
 ### Images
 
 Uploaded files (pictures, and MP4/WebM video such as the teaser) are served

@@ -14,7 +14,8 @@ import sanitizeHtml from 'sanitize-html';
  *    never reach the page). Any other picture is dropped: the site only shows
  *    images it serves itself.
  *  - Links may be web, email or phone links; ones to other sites open in a new
- *    tab without access to this page.
+ *    tab without access to this page. A "sponsored", "nofollow" or "ugc" mark
+ *    set on a link in the editor is kept.
  *  - A Heading 1 becomes a Heading 2: the post's title is the page's only h1.
  */
 
@@ -45,7 +46,12 @@ export function cleanPostHtml(html: string | null | undefined): string {
       h1: 'h2',
       a: (tagName, attribs) => {
         const href = (attribs.href || '').trim();
-        const out: Record<string, string> = isExternal(href) ? { href, target: '_blank', rel: 'noopener noreferrer' } : href ? { href } : {};
+        // Kept from the editor: "sponsored", "nofollow" and "ugc", which tell search
+        // engines a link is paid for or not vouched for (Google asks for "sponsored").
+        const marks = (attribs.rel || '').toLowerCase().split(/\s+/).filter((r) => r === 'sponsored' || r === 'nofollow' || r === 'ugc');
+        const rel = [...new Set([...marks, ...(isExternal(href) ? ['noopener', 'noreferrer'] : [])])].join(' ');
+        const out: Record<string, string> = isExternal(href) ? { href, target: '_blank' } : href ? { href } : {};
+        if (href && rel) out.rel = rel;
         return { tagName, attribs: out };
       },
       img: (tagName, attribs) => {

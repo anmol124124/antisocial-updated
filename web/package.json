@@ -17,6 +17,7 @@
     "setup:local": "node scripts/dev/setup-local.mjs",
     "cms:provision": "node ../cms/scripts/provision.mjs",
     "cms:token": "node ../cms/scripts/create-site-token.mjs",
+    "cms:import-blog": "node ../cms/scripts/import-blog-posts.mjs",
     "cms:up": "docker compose -f ../cms/docker-compose.local.yml up -d",
     "cms:logs": "docker compose -f ../cms/docker-compose.local.yml logs -f directus",
     "cms:down": "docker compose -f ../cms/docker-compose.local.yml down"
