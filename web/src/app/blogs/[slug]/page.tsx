@@ -95,7 +95,10 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </Link>
             <Reveal className="mx-auto max-w-3xl">
               <p className="kicker mb-6 text-white/55">
-                The Blog{post.category && <span className="text-signal"> · {post.category}</span>}
+                {/* One piece of text, so a long category wraps as a line, not as a second column. */}
+                <span>
+                  The Blog{post.category && <span className="text-signal"> · {post.category}</span>}
+                </span>
               </p>
               <h1 className="headline text-[clamp(2.25rem,5.5vw,4.25rem)]">{post.title}</h1>
               {post.summary && <p className="mt-6 text-[1.0625rem] leading-relaxed text-white/65 sm:text-lg">{post.summary}</p>}
