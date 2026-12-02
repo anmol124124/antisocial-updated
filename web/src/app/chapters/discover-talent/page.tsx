@@ -56,7 +56,7 @@ export default async function DiscoverTalentPage() {
               <ol className="mt-5 space-y-2.5 text-sm">
                 {NOMINATION_FIELDS.map((f, i) => (
                   <li key={f} className="flex gap-3">
-                    <span className="w-5 shrink-0 font-serif italic text-sand/80">{i + 1}</span>
+                    <span className="w-5 shrink-0 font-serif italic text-signal/80">{i + 1}</span>
                     <span className="text-white/80">{f}</span>
                   </li>
                 ))}

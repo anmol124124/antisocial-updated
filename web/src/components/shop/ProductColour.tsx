@@ -76,7 +76,7 @@ function Slider({ images }: { images: GalleryImage[] }) {
           role="region"
           aria-roledescription="carousel"
           aria-label="Product photos"
-          className="flex snap-x snap-mandatory overflow-x-auto rounded-[1.75rem] [scrollbar-width:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-sand [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory overflow-x-auto rounded-[1.75rem] [scrollbar-width:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-signal [&::-webkit-scrollbar]:hidden"
         >
           {images.map((image, i) => (
             <div key={image.src} className="w-full shrink-0 snap-center" aria-roledescription="slide" aria-label={`${i + 1} of ${images.length}`}>

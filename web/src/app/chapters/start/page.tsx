@@ -22,7 +22,7 @@ export default async function StartChapterPage() {
           <dl className="mt-5 space-y-3">
             {guide.founderQuestions.map((q) => (
               <div key={q.label} className="flex gap-3 text-sm">
-                <dt className="w-14 shrink-0 font-mono text-[0.75rem] uppercase tracking-[0.12em] text-sand/80">{q.label}</dt>
+                <dt className="w-14 shrink-0 font-mono text-[0.75rem] uppercase tracking-[0.12em] text-signal/80">{q.label}</dt>
                 <dd className="text-white/75">{q.body}</dd>
               </div>
             ))}
@@ -32,10 +32,10 @@ export default async function StartChapterPage() {
           <ol className="mt-5 space-y-3">
             {guide.founderSteps.map((step, i) => (
               <li key={step} className="flex gap-3 text-sm">
-                <span className="w-6 shrink-0 font-serif italic text-sand/80">{String(i + 1).padStart(2, '0')}</span>
+                <span className="w-6 shrink-0 font-serif italic text-signal/80">{String(i + 1).padStart(2, '0')}</span>
                 <span className={i === 0 ? 'font-bold text-white' : 'text-white/75'}>
                   {step}
-                  {i === 0 && <span className="ml-2 text-xs font-normal text-sand">(this form)</span>}
+                  {i === 0 && <span className="ml-2 text-xs font-normal text-signal">(this form)</span>}
                 </span>
               </li>
             ))}

@@ -76,12 +76,12 @@ export default async function GuestPage({ params }: { params: Promise<{ slug: st
 
             <Reveal delay={100}>
               <Eyebrow tone="light">Voice</Eyebrow>
-              <h1 className="display text-[clamp(2rem,5vw,3.5rem)]">{guest.name}</h1>
+              <h1 className="headline text-[clamp(2rem,5vw,3.5rem)]">{guest.name}</h1>
               {guest.designation && (
-                <p className="mt-4 font-serif text-xl italic text-sand">{guest.designation}</p>
+                <p className="mt-4 font-serif text-xl italic text-signal">{guest.designation}</p>
               )}
               {guest.teaser && (
-                <blockquote className="mt-6 border-l-2 border-sand pl-5 font-serif text-2xl italic leading-snug text-white">
+                <blockquote className="mt-6 border-l-2 border-signal pl-5 font-serif text-2xl italic leading-snug text-white">
                   &ldquo;{guest.teaser}&rdquo;
                 </blockquote>
               )}
@@ -118,7 +118,7 @@ export default async function GuestPage({ params }: { params: Promise<{ slug: st
           <Container>
             <Reveal>
               <Eyebrow>Keep going</Eyebrow>
-              <h2 className="display text-[clamp(1.75rem,3.4vw,2.5rem)]">More voices.</h2>
+              <h2 className="headline text-[clamp(1.75rem,3.4vw,2.5rem)]">More voices.</h2>
             </Reveal>
             <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4">
               {others.map((other, i) => (

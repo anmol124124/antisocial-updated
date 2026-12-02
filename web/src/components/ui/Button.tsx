@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
-type Variant = 'solid-dark' | 'solid-light' | 'outline-dark' | 'outline-light' | 'sand';
+type Variant = 'solid-dark' | 'solid-light' | 'outline-dark' | 'outline-light' | 'signal';
 
 const base =
   'group inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full px-6 py-2.5 text-center text-[0.6875rem] font-bold uppercase tracking-[0.16em] transition-all duration-300 ease-[cubic-bezier(.2,.7,.2,1)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
@@ -11,7 +11,7 @@ const variants: Record<Variant, string> = {
   'solid-light': 'bg-white text-ink hover:bg-cream-deep',
   'outline-dark': 'border border-ink/30 text-ink hover:border-ink hover:bg-ink hover:text-white',
   'outline-light': 'border border-white/40 text-white hover:border-white hover:bg-white hover:text-ink',
-  sand: 'bg-sand text-ink hover:bg-sand-light',
+  signal: 'bg-signal text-white hover:bg-signal-deep hover:shadow-lg hover:shadow-signal/25',
 };
 
 export function ArrowIcon() {

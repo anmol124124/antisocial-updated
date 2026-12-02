@@ -117,7 +117,7 @@ export default async function ShopPage() {
                           <p className="mt-auto flex items-center justify-between gap-3 pt-5 text-sm font-bold">
                             <MarketPrice prices={product.prices} price={product.price} currency={product.currency || currency} />
                             {!shopIsOpen() && (
-                              <span className="rounded-full bg-sand/20 px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.14em] text-sand-deep">
+                              <span className="rounded-full bg-signal/20 px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.14em] text-signal">
                                 Coming Soon
                               </span>
                             )}

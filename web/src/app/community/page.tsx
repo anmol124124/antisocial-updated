@@ -30,7 +30,7 @@ export default async function CommunityPage() {
         <Container>
           <Reveal>
             <Eyebrow>Ways in</Eyebrow>
-            <h2 className="display max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
+            <h2 className="headline max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
               Pick the one that fits.
             </h2>
           </Reveal>
@@ -44,7 +44,7 @@ export default async function CommunityPage() {
                     className="group flex h-full flex-col justify-between rounded-[1.5rem] bg-white p-7 shadow-sm ring-1 ring-ink/[0.06] transition duration-500 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/10"
                   >
                     <div>
-                      <span className="font-serif text-3xl italic text-sand">0{i + 1}</span>
+                      <span className="font-serif text-3xl italic text-signal">0{i + 1}</span>
                       <h3 className="mt-4 text-base font-bold tracking-tight">{way.title}</h3>
                       <p className="mt-2 text-sm leading-relaxed text-ink-mute">{way.blurb}</p>
                     </div>
@@ -76,10 +76,10 @@ export default async function CommunityPage() {
           <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
             <Reveal>
               <Eyebrow>Join the Community</Eyebrow>
-              <h2 className="display text-[clamp(1.75rem,3.4vw,2.5rem)]">
+              <h2 className="headline text-[clamp(1.75rem,3.4vw,2.5rem)]">
                 Be part of the
                 <br />
-                <span className="font-serif font-normal italic text-sand-deep">conversation.</span>
+                <span className="font-serif font-normal italic text-signal">conversation.</span>
               </h2>
               <p className="mt-6 max-w-md text-[0.9375rem] leading-relaxed text-ink-mute">
                 We email you when a new episode comes out or a chapter opens in your city. That’s all

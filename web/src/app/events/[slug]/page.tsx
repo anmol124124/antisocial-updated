@@ -132,20 +132,20 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 {event.presented_by && <span className={`${pill} bg-white text-ink`}>{event.presented_by}</span>}
                 {event.format && <span className={`${pill} bg-white text-ink`}>{event.format}</span>}
-                {privateEvent && <span className={`${pill} bg-sand text-ink`}>Private Event</span>}
+                {privateEvent && <span className={`${pill} bg-signal text-ink`}>Private Event</span>}
                 <span className={`${pill} border border-white/25 text-white/85`}>{status.label}</span>
               </div>
               <Eyebrow tone="light">{event.kicker || ['AntiSocial Events', event.region || event.city].filter(Boolean).join(' · ')}</Eyebrow>
               <h1
-                className={`display max-w-3xl ${heading.length <= 10 ? 'text-[clamp(4rem,15vw,9.5rem)] uppercase leading-[0.85]' : 'text-[clamp(2.25rem,6vw,4.25rem)]'}`}
+                className={`headline max-w-3xl ${heading.length <= 10 ? 'text-[clamp(4rem,15vw,9.5rem)] uppercase leading-[0.85]' : 'text-[clamp(2.25rem,6vw,4.25rem)]'}`}
               >
                 {heading}
               </h1>
-              {event.theme && <p className="mt-4 font-serif text-[clamp(1.375rem,2.6vw,1.875rem)] italic leading-snug text-sand">{event.theme}</p>}
+              {event.theme && <p className="mt-4 font-serif text-[clamp(1.375rem,2.6vw,1.875rem)] italic leading-snug text-signal">{event.theme}</p>}
               {event.blurb && !paragraphs.length && <p className="mt-6 max-w-2xl text-[0.9375rem] leading-relaxed text-white/70">{event.blurb}</p>}
 
               {status.notice && (
-                <p role="status" className="mt-8 max-w-2xl rounded-2xl border border-sand/40 bg-sand/10 px-5 py-4 text-sm text-white">
+                <p role="status" className="mt-8 max-w-2xl rounded-2xl border border-signal/40 bg-signal/10 px-5 py-4 text-sm text-white">
                   {status.notice}
                 </p>
               )}
@@ -183,7 +183,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               <div className="grid items-start gap-2 lg:grid-cols-[0.32fr_0.68fr] lg:gap-12">
                 <Eyebrow>About the Event</Eyebrow>
                 <div className="max-w-3xl">
-                  {lead && <p className="display text-[clamp(1.625rem,3.2vw,2.5rem)]">{lead}</p>}
+                  {lead && <p className="headline text-[clamp(1.625rem,3.2vw,2.5rem)]">{lead}</p>}
                   {body.map((p, i) => (
                     <p key={i} className={`text-[0.9375rem] leading-relaxed text-ink-mute ${lead || i ? 'mt-5' : ''}`}>
                       {p}
@@ -206,9 +206,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           {quote && (
             <Reveal>
               <blockquote className="grain relative isolate mt-14 overflow-hidden rounded-[1.75rem] bg-ink px-8 py-12 text-white sm:px-12 lg:py-16">
-                <p className="display relative z-10 text-[clamp(1.75rem,4.2vw,3.25rem)]">
+                <p className="headline relative z-10 text-[clamp(1.75rem,4.2vw,3.25rem)]">
                   {quote.lines.map((line, i) => (
-                    <span key={i} className={`block ${i === quote.lines.length - 1 && quote.lines.length > 1 ? 'font-serif font-normal italic text-sand' : ''}`}>
+                    <span key={i} className={`block ${i === quote.lines.length - 1 && quote.lines.length > 1 ? 'font-serif font-normal italic text-signal' : ''}`}>
                       {line}
                     </span>
                   ))}
@@ -224,7 +224,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 <li key={h.title}>
                   <Reveal delay={i * 60} className="h-full">
                     <div className="h-full rounded-[1.75rem] bg-white p-7 shadow-sm ring-1 ring-ink/[0.06] lg:p-9">
-                      {h.label && <p className="eyebrow text-sand-deep">{h.label}</p>}
+                      {h.label && <p className="eyebrow text-signal">{h.label}</p>}
                       <h2 className="mt-3 text-[clamp(1.25rem,2.2vw,1.625rem)] font-bold leading-tight tracking-tight">{h.title}</h2>
                       {h.text && <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-mute">{h.text}</p>}
                     </div>
@@ -250,7 +250,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             last ? 'bg-ink text-white' : 'bg-white shadow-sm ring-1 ring-ink/[0.06]'
                           }`}
                         >
-                          <span className={`font-serif text-lg italic ${last ? 'text-sand' : 'text-sand-deep'}`}>{String(i + 1).padStart(2, '0')}</span>
+                          <span className={`font-serif text-lg italic ${last ? 'text-signal' : 'text-signal'}`}>{String(i + 1).padStart(2, '0')}</span>
                           <span className={`mt-6 font-bold leading-tight tracking-tight ${last ? 'text-[clamp(1.25rem,2.2vw,1.625rem)]' : 'text-lg'}`}>{item}</span>
                         </div>
                       </Reveal>
@@ -265,15 +265,15 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <Reveal>
               <div className="mt-14 grid items-center gap-8 rounded-[1.75rem] bg-white p-8 shadow-sm ring-1 ring-ink/[0.06] sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:p-12">
                 <div>
-                  {teaser.label && <p className="eyebrow text-sand-deep">{teaser.label}</p>}
-                  {teaser.title && <h2 className="display mt-3 text-[clamp(1.75rem,3.4vw,2.5rem)]">{teaser.title}</h2>}
+                  {teaser.label && <p className="eyebrow text-signal">{teaser.label}</p>}
+                  {teaser.title && <h2 className="headline mt-3 text-[clamp(1.75rem,3.4vw,2.5rem)]">{teaser.title}</h2>}
                   {teaser.text && <p className="mt-4 max-w-md text-[0.9375rem] leading-relaxed text-ink-mute">{teaser.text}</p>}
                 </div>
                 {/* Redacted: the name is not out yet. */}
                 <div aria-hidden className="space-y-3">
                   <span className="block h-7 w-11/12 rounded-md bg-ink" />
                   <span className="block h-7 w-2/3 rounded-md bg-ink" />
-                  <span className="block h-7 w-3/4 rounded-md bg-sand" />
+                  <span className="block h-7 w-3/4 rounded-md bg-signal" />
                 </div>
               </div>
             </Reveal>
@@ -284,7 +284,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               {schedule && (
                 <Reveal className="h-full">
                   <div className="h-full rounded-[1.75rem] bg-white p-7 shadow-sm ring-1 ring-ink/[0.06] lg:p-9">
-                    <p className="eyebrow text-sand-deep">Programme</p>
+                    <p className="eyebrow text-signal">Programme</p>
                     <ul className="mt-4 space-y-3 text-[0.9375rem] leading-relaxed text-ink">
                       {schedule.map((s) => (
                         <li key={s} className="border-b border-ink/10 pb-3 last:border-b-0 last:pb-0">
@@ -298,7 +298,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               {speakers && (
                 <Reveal className="h-full">
                   <div className="h-full rounded-[1.75rem] bg-white p-7 shadow-sm ring-1 ring-ink/[0.06] lg:p-9">
-                    <p className="eyebrow text-sand-deep">Speakers</p>
+                    <p className="eyebrow text-signal">Speakers</p>
                     <ul className="mt-4 space-y-2 text-[0.9375rem] font-semibold text-ink">
                       {speakers.map((s) => (
                         <li key={s}>{s}</li>
@@ -320,7 +320,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <div className="grid gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
             <Reveal>
               <div className="rounded-[1.75rem] bg-white p-7 shadow-sm ring-1 ring-ink/[0.06] lg:p-9">
-                <p className="eyebrow text-sand-deep">Event Details</p>
+                <p className="eyebrow text-signal">Event Details</p>
                 <dl className="mt-4 border-t border-ink/10">
                   <Row label="Event">{event.format ? `${event.title}, ${event.format.toLowerCase()}` : event.title}</Row>
                   {event.presented_by && <Row label="Presented by">{event.presented_by}</Row>}
@@ -459,9 +459,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       <section className="grain relative isolate overflow-hidden bg-ink py-20 text-center text-white lg:py-28">
         <Container className="relative z-10">
           <Reveal>
-            <p className="display text-[clamp(2.25rem,6vw,4.5rem)]">
+            <p className="headline text-[clamp(2.25rem,6vw,4.5rem)]">
               {closing.lines.map((line, i) => (
-                <span key={i} className={`block ${i === closing.lines.length - 1 && closing.lines.length > 1 ? 'font-serif font-normal italic text-sand' : ''}`}>
+                <span key={i} className={`block ${i === closing.lines.length - 1 && closing.lines.length > 1 ? 'font-serif font-normal italic text-signal' : ''}`}>
                   {line}
                 </span>
               ))}

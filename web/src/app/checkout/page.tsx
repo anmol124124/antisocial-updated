@@ -20,7 +20,7 @@ type ShipMethod = {
 };
 
 const field =
-  'w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-mute/50 transition focus:border-sand focus:outline-none focus:ring-2 focus:ring-sand/25';
+  'w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-mute/50 transition focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/25';
 
 
 export default function CheckoutPage() {
@@ -125,7 +125,7 @@ export default function CheckoutPage() {
       <section className="min-h-[60vh] bg-cream py-20">
         <Container>
           <Eyebrow>Checkout</Eyebrow>
-          <h1 className="display text-[clamp(2rem,4.5vw,3rem)]">Your cart is empty.</h1>
+          <h1 className="headline text-[clamp(2rem,4.5vw,3rem)]">Your cart is empty.</h1>
           <div className="mt-8">
             <Button href="/shop" variant="solid-dark" arrow>
               Shop the Drop
@@ -150,7 +150,7 @@ export default function CheckoutPage() {
         </Link>
 
         <Eyebrow>Checkout</Eyebrow>
-        <h1 className="display text-[clamp(2rem,4.5vw,3rem)]">Where should we send it?</h1>
+        <h1 className="headline text-[clamp(2rem,4.5vw,3rem)]">Where should we send it?</h1>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[1.3fr_0.7fr] lg:gap-14">
           <form onSubmit={onQuote} onChange={onAddressEdit} noValidate className="space-y-4">
@@ -215,7 +215,7 @@ export default function CheckoutPage() {
                 {methods.map((method) => (
                   <label
                     key={method.shipmentMethodUid}
-                    className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-ink/12 bg-white px-5 py-4 text-sm transition has-[:checked]:border-ink has-[:checked]:ring-2 has-[:checked]:ring-sand/30"
+                    className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-ink/12 bg-white px-5 py-4 text-sm transition has-[:checked]:border-ink has-[:checked]:ring-2 has-[:checked]:ring-signal/30"
                   >
                     <span className="flex items-center gap-3">
                       <input

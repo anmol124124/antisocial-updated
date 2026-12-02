@@ -43,7 +43,7 @@ export function Countdown({ target, variant = 'boxes' }: { target: string; varia
         {UNITS.map((unit, i) => (
           <div key={unit.label} className="flex min-w-[2.75rem] flex-col-reverse items-center">
             <dt className="eyebrow mt-1.5 text-[0.5625rem] text-white/50">{unit.short}</dt>
-            <dd className={`text-[clamp(1.75rem,4vw,2.5rem)] font-bold leading-none tracking-tight tabular-nums ${i === UNITS.length - 1 ? 'text-sand' : 'text-white'}`}>
+            <dd className={`text-[clamp(1.75rem,4vw,2.5rem)] font-bold leading-none tracking-tight tabular-nums ${i === UNITS.length - 1 ? 'text-signal' : 'text-white'}`}>
               {values ? String(values[i]).padStart(2, '0') : '––'}
             </dd>
           </div>

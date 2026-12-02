@@ -26,12 +26,12 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.14em] ${
             chapter.status === 'published'
-              ? 'bg-sand text-ink'
+              ? 'bg-signal text-ink'
               : 'border border-ink/12 text-ink-mute'
           }`}
         >
           {chapter.status !== 'published' && (
-            <span aria-hidden className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-sand" />
+            <span aria-hidden className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-signal" />
           )}
           {STATUS_LABEL[chapter.status] || chapter.status}
         </span>
@@ -39,7 +39,7 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
         <h3 className="mt-6 text-[clamp(1.5rem,2.4vw,2rem)] font-bold tracking-tight">
           {chapter.city}
         </h3>
-        {chapter.theme && <p className="mt-2 font-serif text-lg italic text-sand-deep">{chapter.theme}</p>}
+        {chapter.theme && <p className="mt-2 font-serif text-lg italic text-signal">{chapter.theme}</p>}
 
         <dl className="mt-6 space-y-2 text-sm text-ink-mute">
           {date && (

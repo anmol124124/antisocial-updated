@@ -21,7 +21,7 @@ export default async function OrganisePage() {
           <ol className="mt-6 space-y-6">
             {organisingSteps.map(({ title, body }, i) => (
               <li key={title} className="flex gap-4">
-                <span className="font-serif text-xl italic text-sand/80">{String(i + 1).padStart(2, '0')}</span>
+                <span className="font-serif text-xl italic text-signal/80">{String(i + 1).padStart(2, '0')}</span>
                 <span>
                   <span className="block font-bold">{title}</span>
                   <span className="mt-1 block text-sm leading-relaxed text-white/60">{body}</span>

@@ -51,7 +51,7 @@ export function PaymentComplete() {
     <section className="min-h-[60vh] bg-cream py-20">
       <Container>
         <Eyebrow>{ticket ? 'Your booking' : 'Your order'}</Eyebrow>
-        <h1 className="display text-[clamp(2rem,4.5vw,3rem)]">{title}</h1>
+        <h1 className="headline text-[clamp(2rem,4.5vw,3rem)]">{title}</h1>
         <p role="status" className="mt-5 max-w-xl text-[0.9375rem] leading-relaxed text-ink-mute">
           {error || result?.message || 'One moment while we check with the payment provider.'}
         </p>

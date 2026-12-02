@@ -35,7 +35,7 @@ export default async function StoriesPage() {
         <Container>
           <Reveal>
             <Eyebrow>Recent conversations</Eyebrow>
-            <h2 className="display max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
+            <h2 className="headline max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
               Stories already on the record.
             </h2>
           </Reveal>
@@ -66,10 +66,10 @@ export default async function StoriesPage() {
           <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
             <Reveal>
               <Eyebrow>Share Your Story</Eyebrow>
-              <h2 className="display text-[clamp(1.75rem,3.4vw,2.5rem)]">
+              <h2 className="headline text-[clamp(1.75rem,3.4vw,2.5rem)]">
                 Tell us what happened
                 <br />
-                <span className="font-serif font-normal italic text-sand-deep">
+                <span className="font-serif font-normal italic text-signal">
                   and why it stayed with you.
                 </span>
               </h2>

@@ -8,7 +8,7 @@ import type { SubmissionType } from '@/lib/community';
 export type { SubmissionType };
 
 const field =
-  'w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-mute/50 transition focus:border-sand focus:outline-none focus:ring-2 focus:ring-sand/25';
+  'w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-mute/50 transition focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/25';
 
 /**
  * The one form behind all five community CTAs. Every submission lands in the
@@ -58,8 +58,8 @@ export function SubmissionForm({
 
   if (state === 'done') {
     return (
-      <div className="rounded-3xl border border-sand/40 bg-sand/10 px-8 py-12 text-center">
-        <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-sand">
+      <div className="rounded-3xl border border-signal/40 bg-signal/10 px-8 py-12 text-center">
+        <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-signal">
           <svg viewBox="0 0 24 24" fill="none" stroke="#0b0b0c" strokeWidth="2.5" className="h-5 w-5">
             <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

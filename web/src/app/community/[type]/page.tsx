@@ -61,8 +61,8 @@ export default async function CommunityFormPage({
 
           <Reveal>
             <Eyebrow tone="light">{way.title}</Eyebrow>
-            <h1 className="display max-w-3xl text-[clamp(2rem,5vw,3.5rem)]">
-              {way.heading} <span className="font-serif font-normal italic text-sand">{way.accent}</span>
+            <h1 className="headline max-w-3xl text-[clamp(2rem,5vw,3.5rem)]">
+              {way.heading} <span className="font-serif font-normal italic text-signal">{way.accent}</span>
             </h1>
             <p className="mt-6 max-w-2xl text-[0.9375rem] leading-relaxed text-white/70">{way.lede}</p>
           </Reveal>

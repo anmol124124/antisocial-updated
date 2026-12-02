@@ -26,8 +26,8 @@ export function ApplicationPage({ type, aside }: { type: ApplicationType; aside?
           </Link>
           <Reveal>
             <Eyebrow tone="light">{config.title}</Eyebrow>
-            <h1 className="display max-w-3xl text-[clamp(2rem,5vw,3.5rem)]">
-              {config.heading} <span className="font-serif font-normal italic text-sand">{config.accent}</span>
+            <h1 className="headline max-w-3xl text-[clamp(2rem,5vw,3.5rem)]">
+              {config.heading} <span className="font-serif font-normal italic text-signal">{config.accent}</span>
             </h1>
             <p className="mt-6 max-w-2xl text-[0.9375rem] leading-relaxed text-white/70">{config.lede}</p>
           </Reveal>

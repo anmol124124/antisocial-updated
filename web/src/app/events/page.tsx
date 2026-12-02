@@ -72,9 +72,9 @@ export default async function EventsPage() {
             <Eyebrow tone="light">
               {years.length ? `Live Events · ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}` : 'Live Events'}
             </Eyebrow>
-            <h1 className="display max-w-4xl text-[clamp(2.25rem,6vw,4.5rem)]">
+            <h1 className="headline max-w-4xl text-[clamp(2.25rem,6vw,4.5rem)]">
               No small talk.{' '}
-              <span className="block font-serif font-normal italic text-sand">Only the real stuff.</span>
+              <span className="block font-serif font-normal italic text-signal">Only the real stuff.</span>
             </h1>
             <p className="mt-6 max-w-xl text-[0.9375rem] leading-relaxed text-white/70">
               Rooms built for bolder conversations.{cities > 1 && NUMBERS[cities] ? ` ${NUMBERS[cities]} cities, one rule:` : ' One rule:'} skip the small talk and say what you actually think.
@@ -112,7 +112,7 @@ export default async function EventsPage() {
                       >
                         <span className="font-bold tabular-nums tracking-tight">{w ? `${w.day} ${w.monthName}` : 'TBA'}</span>
                         <span className="font-bold uppercase tracking-tight">{e.city || e.region}</span>
-                        <span className="eyebrow col-start-2 text-[0.625rem] text-sand sm:col-start-auto sm:text-right">
+                        <span className="eyebrow col-start-2 text-[0.625rem] text-signal sm:col-start-auto sm:text-right">
                           {s.mode === 'private' ? 'Private · Invite Only' : s.label}
                         </span>
                       </a>
@@ -147,7 +147,7 @@ export default async function EventsPage() {
               <div>
                 <p className="eyebrow text-white/55">The Roadshow · India</p>
                 <h2 className="mt-3 text-[clamp(1.375rem,2.4vw,1.75rem)] font-bold leading-tight tracking-tight">Chandigarh to Mumbai.</h2>
-                <p className="mt-2 font-serif text-[1.0625rem] italic leading-snug text-sand">
+                <p className="mt-2 font-serif text-[1.0625rem] italic leading-snug text-signal">
                   AntiSocialTalks on the road, stopping in cities along the way.
                 </p>
               </div>
@@ -161,9 +161,9 @@ export default async function EventsPage() {
             <div id="past" className="mt-20 scroll-mt-24 lg:mt-24">
               <Reveal>
                 <Eyebrow>Past Events</Eyebrow>
-                <h2 className="display text-[clamp(1.75rem,3.4vw,2.5rem)]">
+                <h2 className="headline text-[clamp(1.75rem,3.4vw,2.5rem)]">
                   The Conversations{' '}
-                  <span className="font-serif font-normal italic text-sand-deep">So Far.</span>
+                  <span className="font-serif font-normal italic text-signal">So Far.</span>
                 </h2>
               </Reveal>
               <ul className="mt-10 grid gap-8">
@@ -184,9 +184,9 @@ export default async function EventsPage() {
         <Container className="relative z-10">
           <Reveal>
             <Eyebrow tone="light">How Organising Works</Eyebrow>
-            <h2 className="display max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
+            <h2 className="headline max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
               From an Idea to a{' '}
-              <span className="font-serif font-normal italic text-sand">City Conversation.</span>
+              <span className="font-serif font-normal italic text-signal">City Conversation.</span>
             </h2>
           </Reveal>
 
@@ -194,7 +194,7 @@ export default async function EventsPage() {
             {organisingSteps.map((step, i) => (
               <li key={step.title} className="bg-ink p-7">
                 <Reveal delay={i * 60}>
-                  <span className="font-serif text-2xl italic text-sand/80">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="font-serif text-2xl italic text-signal/80">{String(i + 1).padStart(2, '0')}</span>
                   <h3 className="mt-6 text-lg font-bold tracking-tight">{step.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-white/65">{step.body}</p>
                 </Reveal>
@@ -210,9 +210,9 @@ export default async function EventsPage() {
             <div className="grid gap-10 rounded-[1.75rem] bg-white p-8 shadow-sm ring-1 ring-ink/[0.06] lg:grid-cols-[1.2fr_0.8fr] lg:items-end lg:p-12">
               <div>
                 <Eyebrow>Organise an Event</Eyebrow>
-                <h2 className="display text-[clamp(1.75rem,3.4vw,2.5rem)]">
+                <h2 className="headline text-[clamp(1.75rem,3.4vw,2.5rem)]">
                   Bring the Conversation{' '}
-                  <span className="font-serif font-normal italic text-sand-deep">to Your City.</span>
+                  <span className="font-serif font-normal italic text-signal">to Your City.</span>
                 </h2>
                 <p className="mt-5 max-w-xl text-[0.9375rem] leading-relaxed text-ink-mute">
                   {APPLICATIONS.organiser.lede}
@@ -235,9 +235,9 @@ export default async function EventsPage() {
       <section className="bg-cream py-20 text-center lg:py-28">
         <Container>
           <Reveal>
-            <h2 className="display text-[clamp(2.25rem,6vw,4.5rem)]">
+            <h2 className="headline text-[clamp(2.25rem,6vw,4.5rem)]">
               Not anti-society.
-              <span className="block font-serif font-normal italic text-sand-deep">Anti-silence.</span>
+              <span className="block font-serif font-normal italic text-signal">Anti-silence.</span>
             </h2>
             <p className="mx-auto mt-6 max-w-md text-[0.9375rem] leading-relaxed text-ink-mute">
               Join the AntiSocials to get event invites, early access and the first look at who is in the room.

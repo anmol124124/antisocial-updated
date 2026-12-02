@@ -49,7 +49,7 @@ export function LegalPage({ doc, eyebrow, notice }: { doc: LegalDocument; eyebro
       <section className="grain relative isolate overflow-hidden bg-ink text-white">
         <Container className="relative z-10 py-14 lg:py-20">
           <Eyebrow tone="light">{eyebrow}</Eyebrow>
-          <h1 className="display max-w-3xl text-[clamp(2rem,5vw,3.25rem)]">{doc.title}</h1>
+          <h1 className="headline max-w-3xl text-[clamp(2rem,5vw,3.25rem)]">{doc.title}</h1>
           <p className="mt-5 text-sm text-white/60">{doc.dates}</p>
         </Container>
       </section>
@@ -64,7 +64,7 @@ export function LegalPage({ doc, eyebrow, notice }: { doc: LegalDocument; eyebro
                   {doc.sections.map((s, n) => (
                     <li key={s.heading}>
                       <a href={`#${slug(s.heading)}`} className="flex gap-2 text-ink-mute transition-colors hover:text-ink">
-                        <span className="w-5 shrink-0 tabular-nums text-sand-deep">{n + 1}</span>
+                        <span className="w-5 shrink-0 tabular-nums text-signal">{n + 1}</span>
                         {s.heading}
                       </a>
                     </li>
@@ -75,14 +75,14 @@ export function LegalPage({ doc, eyebrow, notice }: { doc: LegalDocument; eyebro
 
             <article className="max-w-[68ch] min-w-0">
               {notice && (
-                <div className="mb-10 rounded-2xl border border-sand/40 bg-sand/10 px-5 py-4 text-sm leading-relaxed text-ink">
+                <div className="mb-10 rounded-2xl border border-signal/40 bg-signal/10 px-5 py-4 text-sm leading-relaxed text-ink">
                   {notice}
                 </div>
               )}
               {doc.sections.map((s, n) => (
                 <section key={s.heading} id={slug(s.heading)} className="scroll-mt-28 border-t border-ink/10 py-8 first:border-t-0 first:pt-0">
                   <h2 className="mb-4 font-serif text-[1.5rem] leading-snug text-ink">
-                    <span className="mr-3 tabular-nums text-sand-deep">{n + 1}</span>
+                    <span className="mr-3 tabular-nums text-signal">{n + 1}</span>
                     {s.heading}
                   </h2>
                   <div className="space-y-4 text-[0.9375rem] leading-relaxed text-ink-mute">
@@ -93,13 +93,13 @@ export function LegalPage({ doc, eyebrow, notice }: { doc: LegalDocument; eyebro
                         <ol key={i} className="space-y-2">
                           {b.ol.map((item, j) => (
                             <li key={j} className="grid grid-cols-[1.75rem_minmax(0,1fr)]">
-                              <span className="text-sand-deep">{String.fromCharCode(97 + j)})</span>
+                              <span className="text-signal">{String.fromCharCode(97 + j)})</span>
                               <span>{rich(item)}</span>
                             </li>
                           ))}
                         </ol>
                       ) : (
-                        <ul key={i} className="list-disc space-y-2 pl-5 marker:text-sand-deep">
+                        <ul key={i} className="list-disc space-y-2 pl-5 marker:text-signal">
                           {b.ul.map((item, j) => (
                             <li key={j}>{rich(item)}</li>
                           ))}

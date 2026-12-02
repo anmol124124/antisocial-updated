@@ -75,7 +75,7 @@ export function ApplicationForm({ type }: { type: ApplicationType }) {
           <a href={LEGAL.privacy} target="_blank" className="link-underline font-semibold text-ink">
             Privacy Policy
           </a>
-          . <span className="text-sand-deep">*</span>
+          . <span className="text-signal">*</span>
         </span>
       </label>
 
@@ -88,7 +88,7 @@ export function ApplicationForm({ type }: { type: ApplicationType }) {
             <a href={type === 'speaker' ? LEGAL.terms : LEGAL.chapterTerms} target="_blank" className="link-underline font-semibold text-ink">
               {type === 'speaker' ? 'Terms of Use' : 'Chapter Partner Program terms'}
             </a>
-            . <span className="text-sand-deep">*</span>
+            . <span className="text-signal">*</span>
           </span>
         </label>
       )}

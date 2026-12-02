@@ -83,10 +83,10 @@ export function RegistrationForm({
       <Honeypot />
 
       {note && (
-        <p className="rounded-2xl border border-sand/40 bg-sand/10 px-5 py-4 text-sm leading-relaxed text-ink">{note}</p>
+        <p className="rounded-2xl border border-signal/40 bg-signal/10 px-5 py-4 text-sm leading-relaxed text-ink">{note}</p>
       )}
       {note === undefined && mode === 'interest' && (
-        <p className="rounded-2xl border border-sand/40 bg-sand/10 px-5 py-4 text-sm leading-relaxed text-ink">
+        <p className="rounded-2xl border border-signal/40 bg-signal/10 px-5 py-4 text-sm leading-relaxed text-ink">
           Register your interest to receive event updates. This does not confirm a seat or issue a ticket.
         </p>
       )}
@@ -96,14 +96,14 @@ export function RegistrationForm({
         </p>
       )}
       {note === undefined && mode === 'rsvp' && (
-        <p className="rounded-2xl border border-sand/40 bg-sand/10 px-5 py-4 text-sm leading-relaxed text-ink">
+        <p className="rounded-2xl border border-signal/40 bg-signal/10 px-5 py-4 text-sm leading-relaxed text-ink">
           By invitation. Places are limited, and the team reviews every RSVP. Once yours is confirmed, we email you the
           venue and the details.
         </p>
       )}
 
       {paid && price && (
-        <p className="rounded-2xl border border-sand/40 bg-sand/10 px-5 py-4 text-sm leading-relaxed text-ink">
+        <p className="rounded-2xl border border-signal/40 bg-signal/10 px-5 py-4 text-sm leading-relaxed text-ink">
           Tickets are {formatPrice(price)} per person. You pay securely through Stripe, and your place is confirmed
           as soon as the payment clears.
         </p>
@@ -132,7 +132,7 @@ export function RegistrationForm({
           <a href={LEGAL.privacy} target="_blank" className="link-underline font-semibold text-ink">
             Privacy Policy
           </a>
-          . <span className="text-sand-deep">*</span>
+          . <span className="text-signal">*</span>
         </span>
       </label>
 

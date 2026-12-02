@@ -40,7 +40,7 @@ export default async function AboutPage() {
         <Container>
           <Reveal>
             <Eyebrow>What We Stand For</Eyebrow>
-            <h2 className="display max-w-2xl text-[clamp(1.875rem,3.8vw,2.75rem)]">
+            <h2 className="headline max-w-2xl text-[clamp(1.875rem,3.8vw,2.75rem)]">
               Four things we refuse to negotiate on.
             </h2>
           </Reveal>
@@ -49,8 +49,9 @@ export default async function AboutPage() {
             {values.map((value, i) => (
               <li key={value.title}>
                 <Reveal delay={i * 70}>
-                  <div className="h-full rounded-[1.5rem] bg-white p-8 shadow-sm ring-1 ring-ink/[0.06]">
-                    <span className="font-serif text-3xl italic text-sand">0{i + 1}</span>
+                  <div className="group relative h-full overflow-hidden rounded-[1.5rem] bg-white p-8 shadow-sm ring-1 ring-ink/[0.06] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/5 hover:ring-signal/20">
+                    <span aria-hidden className="absolute left-0 top-0 h-full w-1 origin-top scale-y-0 bg-signal transition-transform duration-300 group-hover:scale-y-100" />
+                    <span className="headline text-3xl text-signal">0{i + 1}</span>
                     <h3 className="mt-4 text-lg font-bold tracking-tight">{value.title}</h3>
                     <p className="mt-3 text-sm leading-relaxed text-ink-mute">{value.body}</p>
                   </div>
@@ -65,7 +66,7 @@ export default async function AboutPage() {
         <Container>
           <Reveal>
             <Eyebrow>The Hosts</Eyebrow>
-            <h2 className="display max-w-2xl text-[clamp(1.875rem,3.8vw,2.75rem)]">
+            <h2 className="headline max-w-2xl text-[clamp(1.875rem,3.8vw,2.75rem)]">
               The people asking the questions.
             </h2>
           </Reveal>
@@ -96,7 +97,7 @@ export default async function AboutPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${host.name} on Instagram`}
-                            className="text-ink-mute transition-colors hover:text-sand-deep"
+                            className="text-ink-mute transition-colors hover:text-signal"
                           >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
                               <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -112,7 +113,7 @@ export default async function AboutPage() {
                         </p>
                       )}
                       {host.quote && (
-                        <blockquote className="mt-4 border-l-2 border-sand pl-4 font-serif text-lg italic leading-snug text-ink">
+                        <blockquote className="mt-4 border-l-2 border-signal pl-4 font-serif text-lg italic leading-snug text-ink">
                           &ldquo;{host.quote}&rdquo;
                         </blockquote>
                       )}

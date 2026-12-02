@@ -60,7 +60,7 @@ export async function EventFeature({
     card: dark ? 'bg-ink text-white' : 'bg-white text-ink shadow-sm ring-1 ring-ink/[0.06]',
     mute: dark ? 'text-white/65' : 'text-ink-mute',
     line: dark ? 'border-white/10' : 'border-ink/10',
-    accent: dark ? 'text-sand' : 'text-sand-deep',
+    accent: dark ? 'text-signal' : 'text-signal',
     box: dark ? 'bg-white/[0.06] ring-1 ring-white/10' : 'bg-cream ring-1 ring-ink/[0.06]',
   };
   const pill = 'inline-flex items-center rounded-full px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.14em]';
@@ -83,16 +83,16 @@ export async function EventFeature({
           </div>
         ) : (
           <div className="grain relative flex h-full min-h-[20rem] flex-col justify-between p-8 sm:p-10">
-            <p className="eyebrow text-sand">{when ? `${when.weekday} · ${when.year}` : 'Date to be announced'}</p>
+            <p className="eyebrow text-signal">{when ? `${when.weekday} · ${when.year}` : 'Date to be announced'}</p>
             <div>
               {when && (
                 <p className="text-[clamp(4rem,11vw,7.5rem)] font-extrabold leading-[0.85] tracking-[-0.05em] tabular-nums">
                   {when.day}
-                  <span className="text-sand">.</span>
+                  <span className="text-signal">.</span>
                   {when.month}
                 </p>
               )}
-              <p className="mt-3 font-serif text-[clamp(2.25rem,6vw,3.5rem)] italic leading-none text-sand">{place}</p>
+              <p className="mt-3 font-serif text-[clamp(2.25rem,6vw,3.5rem)] italic leading-none text-signal">{place}</p>
             </div>
           </div>
         )}
@@ -103,15 +103,15 @@ export async function EventFeature({
         <div className="flex flex-wrap items-center gap-2">
           {event.presented_by && <span className={`${pill} border ${dark ? 'border-white/30' : 'border-ink/25'}`}>{event.presented_by}</span>}
           {event.format && <span className={`${pill} border ${dark ? 'border-white/30' : 'border-ink/25'}`}>{event.format}</span>}
-          {privateEvent && <span className={`${pill} bg-sand text-ink`}>Private Event</span>}
-          <span className={`${pill} ${privateEvent ? `border ${dark ? 'border-white/30' : 'border-ink/25'}` : dark ? 'bg-sand text-ink' : 'bg-ink text-white'}`}>
-            {status.mode !== 'closed' && !privateEvent && !soon && <span aria-hidden className={`mr-1.5 h-1.5 w-1.5 animate-pulse-dot rounded-full ${dark ? 'bg-ink' : 'bg-sand'}`} />}
+          {privateEvent && <span className={`${pill} bg-signal text-ink`}>Private Event</span>}
+          <span className={`${pill} ${privateEvent ? `border ${dark ? 'border-white/30' : 'border-ink/25'}` : dark ? 'bg-signal text-ink' : 'bg-ink text-white'}`}>
+            {status.mode !== 'closed' && !privateEvent && !soon && <span aria-hidden className={`mr-1.5 h-1.5 w-1.5 animate-pulse-dot rounded-full ${dark ? 'bg-ink' : 'bg-signal'}`} />}
             {status.label}
           </span>
         </div>
 
         <p className={`eyebrow mt-6 ${tone.mute}`}>{[place, when ? `${when.day} ${when.monthName} ${when.year}` : null].filter(Boolean).join(' · ')}</p>
-        <h2 className="display mt-3 text-[clamp(1.75rem,3.4vw,2.5rem)]">{event.title}</h2>
+        <h2 className="headline mt-3 text-[clamp(1.75rem,3.4vw,2.5rem)]">{event.title}</h2>
         {event.theme && <p className={`mt-3 font-serif text-[1.25rem] italic leading-snug ${tone.accent}`}>{event.theme}</p>}
         {event.blurb && <p className={`mt-4 max-w-xl text-[0.9375rem] leading-relaxed ${tone.mute}`}>{event.blurb}</p>}
 
@@ -201,11 +201,11 @@ export async function EventFeature({
                 Think You Belong in the Room? Write to Us
               </Button>
             ) : soon ? (
-              <Button href="/community/community" variant={dark ? 'sand' : 'solid-dark'} arrow>
+              <Button href="/community/community" variant={dark ? 'signal' : 'solid-dark'} arrow>
                 Join the Community
               </Button>
             ) : status.mode !== 'closed' ? (
-              <Button href={`/events/${slug}#register`} variant={dark ? 'sand' : 'solid-dark'} arrow>
+              <Button href={`/events/${slug}#register`} variant={dark ? 'signal' : 'solid-dark'} arrow>
                 {event.cta_label || ctaLabel(status)}
               </Button>
             ) : null}

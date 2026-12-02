@@ -39,7 +39,7 @@ export function VoiceRow({ guest, index, flip = false }: { guest: Guest; index: 
       </Link>
 
       <div className="max-w-xl">
-        <span className="font-serif text-2xl italic text-sand-deep">{String(index + 1).padStart(2, '0')}</span>
+        <span className="font-serif text-2xl italic text-signal">{String(index + 1).padStart(2, '0')}</span>
 
         <h2 className="mt-3 flex items-center gap-3 text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold leading-tight tracking-tight">
           <Link href={`/voices/${slug}`} className="link-underline">
@@ -51,7 +51,7 @@ export function VoiceRow({ guest, index, flip = false }: { guest: Guest; index: 
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${guest.name} on Instagram`}
-              className="text-ink-mute transition-colors hover:text-sand-deep"
+              className="text-ink-mute transition-colors hover:text-signal"
             >
               <InstagramIcon className="h-5 w-5" />
             </a>
@@ -63,7 +63,7 @@ export function VoiceRow({ guest, index, flip = false }: { guest: Guest; index: 
         )}
 
         {guest.teaser && (
-          <blockquote className="mt-6 border-l-2 border-sand pl-5 font-serif text-[clamp(1.25rem,2vw,1.5rem)] italic leading-snug text-ink">
+          <blockquote className="mt-6 border-l-2 border-signal pl-5 font-serif text-[clamp(1.25rem,2vw,1.5rem)] italic leading-snug text-ink">
             &ldquo;{guest.teaser}&rdquo;
           </blockquote>
         )}

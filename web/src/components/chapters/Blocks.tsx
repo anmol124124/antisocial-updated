@@ -42,12 +42,12 @@ export function Band({
           <Reveal>
             {eyebrow && <Eyebrow tone={dark ? 'light' : 'dark'}>{eyebrow}</Eyebrow>}
             {title && (
-              <h2 className="display max-w-3xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
+              <h2 className="headline max-w-3xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
                 {title}
                 {accent && (
                   <>
                     {' '}
-                    <span className={`font-serif font-normal italic ${dark ? 'text-sand' : 'text-sand-deep'}`}>{accent}</span>
+                    <span className={`font-serif font-normal italic ${dark ? 'text-signal' : 'text-signal'}`}>{accent}</span>
                   </>
                 )}
               </h2>
@@ -82,7 +82,7 @@ export function Cards({
           <Reveal delay={(i % 6) * 50} className="h-full">
             <div className={`h-full rounded-[1.25rem] p-6 ${card}`}>
               {item.label && (
-                <p className={`font-mono text-[0.6875rem] uppercase tracking-[0.12em] ${tone === 'dark' ? 'text-sand/80' : 'text-sand-deep'}`}>
+                <p className={`font-mono text-[0.6875rem] uppercase tracking-[0.12em] ${tone === 'dark' ? 'text-signal/80' : 'text-signal'}`}>
                   {item.label}
                 </p>
               )}
@@ -140,7 +140,7 @@ export async function JoinActions({ title = 'Be part of it.', lede }: { title?: 
                   }`}
                 >
                   <span>
-                    {primary && <span className="eyebrow mb-3 block text-sand">Start here</span>}
+                    {primary && <span className="eyebrow mb-3 block text-signal">Start here</span>}
                     <span className="block text-lg font-bold tracking-tight">{action.title}</span>
                     <span className={`mt-2 block text-sm leading-relaxed ${primary ? 'text-white/65' : 'text-ink-mute'}`}>{action.body}</span>
                   </span>

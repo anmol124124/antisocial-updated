@@ -9,7 +9,7 @@ export function Eyebrow({ children, tone = 'dark' }: { children: ReactNode; tone
     >
       <span
         aria-hidden
-        className="inline-block h-px w-6 bg-sand"
+        className="inline-block h-0.5 w-7 bg-signal"
       />
       {children}
     </p>

@@ -91,19 +91,19 @@ export default async function EpisodePage({ params }: { params: Promise<{ slug: 
           <div className="grid gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
             <Reveal>
               <Eyebrow tone="light">{published ? 'Episode' : 'Coming Soon'}</Eyebrow>
-              <h1 className="display text-[clamp(2rem,4.5vw,3.25rem)]">{episode.title}</h1>
+              <h1 className="headline text-[clamp(2rem,4.5vw,3.25rem)]">{episode.title}</h1>
 
               <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium uppercase tracking-[0.12em] text-white/50">
                 {date && <span>{date}</span>}
                 {guests.length > 0 && (
                   <>
-                    {date && <span aria-hidden className="h-1 w-1 rounded-full bg-sand" />}
+                    {date && <span aria-hidden className="h-1 w-1 rounded-full bg-signal" />}
                     <span>With {guests.map((g) => g.name).join(' & ')}</span>
                   </>
                 )}
                 {host && (
                   <>
-                    <span aria-hidden className="h-1 w-1 rounded-full bg-sand" />
+                    <span aria-hidden className="h-1 w-1 rounded-full bg-signal" />
                     <span>Hosted by {host.name}</span>
                   </>
                 )}
@@ -177,7 +177,7 @@ export default async function EpisodePage({ params }: { params: Promise<{ slug: 
           <Container>
             <Reveal>
               <Eyebrow>In this episode</Eyebrow>
-              <h2 className="display text-[clamp(1.75rem,3.4vw,2.5rem)]">The voices.</h2>
+              <h2 className="headline text-[clamp(1.75rem,3.4vw,2.5rem)]">The voices.</h2>
             </Reveal>
             <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
               {guests.map((guest, i) => (

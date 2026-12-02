@@ -85,11 +85,11 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
         <Container className="relative z-10 py-14 lg:py-20">
           <div className={poster ? 'grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14' : undefined}>
             <Reveal>
-              <span className="inline-flex items-center rounded-full bg-sand px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.14em] text-ink">
+              <span className="inline-flex items-center rounded-full bg-signal px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.14em] text-ink">
                 Private Invitation
               </span>
-              <p className="mt-6 font-serif text-[clamp(1.5rem,3vw,2.25rem)] italic leading-none text-sand">{past ? 'You were invited to' : 'You’re invited to'}</p>
-              <h1 className="display mt-3 max-w-3xl text-[clamp(2.25rem,6vw,4.25rem)]">{event.title}</h1>
+              <p className="mt-6 font-serif text-[clamp(1.5rem,3vw,2.25rem)] italic leading-none text-signal">{past ? 'You were invited to' : 'You’re invited to'}</p>
+              <h1 className="headline mt-3 max-w-3xl text-[clamp(2.25rem,6vw,4.25rem)]">{event.title}</h1>
               {event.theme && <p className="mt-4 font-serif text-[clamp(1.25rem,2.4vw,1.75rem)] italic leading-snug text-white/80">{event.theme}</p>}
               <p className="mt-6 max-w-xl text-[0.9375rem] leading-relaxed text-white/70">
                 {closed
@@ -98,7 +98,7 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
               </p>
               {!closed && (
                 <div className="mt-8">
-                  <Button href="#accept" variant="sand" arrow>
+                  <Button href="#accept" variant="signal" arrow>
                     Accept Your Invitation
                   </Button>
                 </div>
@@ -132,7 +132,7 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
             <Reveal>
               <Eyebrow>About the Event</Eyebrow>
               {paragraphs.map((p, i) => (
-                <p key={i} className={i === 0 ? 'display text-[clamp(1.5rem,2.8vw,2.125rem)]' : 'mt-5 text-[0.9375rem] leading-relaxed text-ink-mute'}>
+                <p key={i} className={i === 0 ? 'headline text-[clamp(1.5rem,2.8vw,2.125rem)]' : 'mt-5 text-[0.9375rem] leading-relaxed text-ink-mute'}>
                   {p}
                 </p>
               ))}
@@ -147,7 +147,7 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
               )}
               {event.perk && !closed && (
                 <p className="mt-8 flex items-start gap-3 rounded-2xl bg-white px-5 py-4 text-sm font-medium shadow-sm ring-1 ring-ink/[0.06]">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-sand-deep">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-signal">
                     <path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" strokeLinejoin="round" />
                   </svg>
                   {event.perk}
@@ -155,9 +155,9 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
               )}
               {quote && (
                 <blockquote className="grain relative isolate mt-8 overflow-hidden rounded-[1.75rem] bg-ink px-7 py-9 text-white sm:px-9">
-                  <p className="display relative z-10 text-[clamp(1.375rem,2.6vw,1.875rem)]">
+                  <p className="headline relative z-10 text-[clamp(1.375rem,2.6vw,1.875rem)]">
                     {quote.lines.map((line, i) => (
-                      <span key={i} className={`block ${i === quote.lines.length - 1 && quote.lines.length > 1 ? 'font-serif font-normal italic text-sand' : ''}`}>
+                      <span key={i} className={`block ${i === quote.lines.length - 1 && quote.lines.length > 1 ? 'font-serif font-normal italic text-signal' : ''}`}>
                         {line}
                       </span>
                     ))}
@@ -222,9 +222,9 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
       <section className="grain relative isolate overflow-hidden bg-ink py-20 text-center text-white lg:py-24">
         <Container className="relative z-10">
           <Reveal>
-            <p className="display text-[clamp(2rem,5vw,3.75rem)]">
+            <p className="headline text-[clamp(2rem,5vw,3.75rem)]">
               {closing.lines.map((line, i) => (
-                <span key={i} className={`block ${i === closing.lines.length - 1 && closing.lines.length > 1 ? 'font-serif font-normal italic text-sand' : ''}`}>
+                <span key={i} className={`block ${i === closing.lines.length - 1 && closing.lines.length > 1 ? 'font-serif font-normal italic text-signal' : ''}`}>
                   {line}
                 </span>
               ))}

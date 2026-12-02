@@ -39,9 +39,9 @@ export default async function RoadshowPage() {
         <Container>
           <Reveal>
             <Eyebrow>The Route</Eyebrow>
-            <h2 className="display max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
+            <h2 className="headline max-w-2xl text-[clamp(1.75rem,3.4vw,2.5rem)]">
               Chandigarh{' '}
-              <span className="font-serif font-normal italic text-sand-deep">to Mumbai.</span>
+              <span className="font-serif font-normal italic text-signal">to Mumbai.</span>
             </h2>
           </Reveal>
 
@@ -61,7 +61,7 @@ export default async function RoadshowPage() {
                   }`}
                 >
                   <span aria-hidden className="relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink">
-                    <span className="h-2 w-2 rounded-full bg-sand" />
+                    <span className="h-2 w-2 rounded-full bg-signal" />
                   </span>
                   <span>
                     <span className="block text-[clamp(1.5rem,3vw,2.25rem)] font-bold tracking-tight">{stop.city}</span>

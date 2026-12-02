@@ -18,7 +18,7 @@ export default function CartPage() {
     <section className="min-h-[60vh] bg-cream py-14 lg:py-20">
       <Container>
         <Eyebrow>Your cart</Eyebrow>
-        <h1 className="display text-[clamp(2rem,4.5vw,3rem)]">
+        <h1 className="headline text-[clamp(2rem,4.5vw,3rem)]">
           {items.length === 0 ? 'Nothing here yet.' : 'Almost yours.'}
         </h1>
 

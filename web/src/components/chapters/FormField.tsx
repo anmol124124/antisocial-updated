@@ -1,7 +1,7 @@
 import type { FieldDef } from '@/lib/chapters';
 
 export const fieldClass =
-  'w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-mute/50 transition focus:border-sand focus:outline-none focus:ring-2 focus:ring-sand/25';
+  'w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-mute/50 transition focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/25';
 
 /** One input rendered from a FieldDef in lib/chapters.ts. */
 export function FormField({ field, idPrefix }: { field: FieldDef; idPrefix: string }) {
@@ -19,7 +19,7 @@ export function FormField({ field, idPrefix }: { field: FieldDef; idPrefix: stri
     <div className={field.half ? 'sm:col-span-1' : 'sm:col-span-2'}>
       <label htmlFor={id} className="eyebrow mb-2 block text-ink-mute">
         {field.label}
-        {field.required && <span className="text-sand-deep"> *</span>}
+        {field.required && <span className="text-signal"> *</span>}
       </label>
       {field.kind === 'textarea' ? (
         <textarea {...common} rows={4} className={`${fieldClass} resize-y`} />
@@ -62,8 +62,8 @@ export function Honeypot() {
 
 export function Confirmation({ title, message }: { title: string; message: string }) {
   return (
-    <div role="status" className="rounded-3xl border border-sand/40 bg-sand/10 px-8 py-12 text-center">
-      <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-sand">
+    <div role="status" className="rounded-3xl border border-signal/40 bg-signal/10 px-8 py-12 text-center">
+      <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-signal">
         <svg viewBox="0 0 24 24" fill="none" stroke="#0b0b0c" strokeWidth="2.5" aria-hidden className="h-5 w-5">
           <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

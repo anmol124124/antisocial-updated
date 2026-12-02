@@ -54,7 +54,7 @@ export function EpisodeCard({ episode, guests = [] }: { episode: Episode; guests
               published ? 'bg-white/90 text-ink' : 'bg-black/55 text-white'
             }`}
           >
-            {!published && <span aria-hidden className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-sand" />}
+            {!published && <span aria-hidden className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-signal" />}
             {published ? 'Watch' : 'Coming Soon'}
           </span>
         </div>
@@ -64,14 +64,14 @@ export function EpisodeCard({ episode, guests = [] }: { episode: Episode; guests
             {date && <span>{date}</span>}
             {host && (
               <>
-                <span aria-hidden className="h-1 w-1 rounded-full bg-sand" />
+                <span aria-hidden className="h-1 w-1 rounded-full bg-signal" />
                 <span>{host}</span>
               </>
             )}
           </div>
 
           <h3 className="mt-3 text-base font-bold leading-snug tracking-tight">{episode.title}</h3>
-          {guests.length > 0 && <p className="mt-1.5 text-sm font-medium text-sand-deep">With {names(guests)}</p>}
+          {guests.length > 0 && <p className="mt-1.5 text-sm font-medium text-signal">With {names(guests)}</p>}
 
           {episode.description && (
             <p className="mt-2.5 line-clamp-3 flex-1 text-sm leading-relaxed text-ink-mute">

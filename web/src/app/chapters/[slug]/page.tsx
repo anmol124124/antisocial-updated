@@ -47,7 +47,7 @@ function Lines({ value }: { value: string | null }) {
     <ul className="space-y-2.5">
       {lines.map((line, i) => (
         <li key={i} className="flex gap-3 text-sm leading-relaxed text-ink-mute">
-          <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-sand" />
+          <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-signal" />
           {line}
         </li>
       ))}
@@ -97,9 +97,9 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
 
           <Reveal>
             <Eyebrow tone="light">AntiSocialTalks Chapters</Eyebrow>
-            <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">{chapter.city}</h1>
+            <h1 className="headline text-[clamp(2.25rem,6vw,4rem)]">{chapter.city}</h1>
             {chapter.theme && (
-              <p className="mt-4 font-serif text-2xl italic text-sand">{chapter.theme}</p>
+              <p className="mt-4 font-serif text-2xl italic text-signal">{chapter.theme}</p>
             )}
 
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">

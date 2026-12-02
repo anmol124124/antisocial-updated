@@ -46,13 +46,13 @@ export function EventPeople({ people }: { people: PersonCard[] }) {
                     />
                   </span>
                 ) : (
-                  <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-ink font-serif text-xl italic text-sand">
+                  <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-ink font-serif text-xl italic text-signal">
                     {initials(p.name)}
                   </span>
                 )}
                 {p.role && <p className="eyebrow mt-6 text-[0.625rem] text-ink-mute">{p.role}</p>}
                 <h2 className="mt-1.5 text-xl font-bold tracking-tight">{p.name}</h2>
-                {p.title && <p className="mt-1 text-sm font-semibold text-sand-deep">{p.title}</p>}
+                {p.title && <p className="mt-1 text-sm font-semibold text-signal">{p.title}</p>}
                 {p.bio && <p className="mt-3 text-sm leading-relaxed text-ink-mute">{p.bio}</p>}
                 {p.href && (
                   <div className="mt-auto pt-5">

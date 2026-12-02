@@ -121,7 +121,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </Reveal>
 
             <Reveal delay={100}>
-              <h1 className="display text-[clamp(1.875rem,4vw,3rem)]">{product.title}</h1>
+              <h1 className="headline text-[clamp(1.875rem,4vw,3rem)]">{product.title}</h1>
 
               <div className="mt-5">
                 <MarketPrice className="text-2xl font-bold" prices={product.prices} price={product.price} currency={currency} />
