@@ -1,0 +1,157 @@
+{
+  "tee-black": {
+    "colour": "deep-black",
+    "variants": [
+      {
+        "size": "S",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996"
+      },
+      {
+        "size": "M",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996"
+      },
+      {
+        "size": "L",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996"
+      },
+      {
+        "size": "XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996"
+      },
+      {
+        "size": "2XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996"
+      }
+    ],
+    "cost_S": {
+      "US": 22.66,
+      "CA": 21.66,
+      "GB": 27.35,
+      "AE": 30.87
+    }
+  },
+  "tee-white": {
+    "colour": "white",
+    "variants": [
+      {
+        "size": "S",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996"
+      },
+      {
+        "size": "M",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996"
+      },
+      {
+        "size": "L",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996"
+      },
+      {
+        "size": "XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996"
+      },
+      {
+        "size": "2XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996"
+      }
+    ],
+    "cost_S": {
+      "US": 21.85,
+      "CA": 20.89,
+      "GB": 26.37,
+      "AE": 29.78
+    }
+  },
+  "tee-navy": {
+    "colour": "french-navy",
+    "variants": [
+      {
+        "size": "S",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959"
+      },
+      {
+        "size": "M",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959"
+      },
+      {
+        "size": "L",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959"
+      },
+      {
+        "size": "XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959"
+      },
+      {
+        "size": "2XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959"
+      }
+    ],
+    "cost_S": {
+      "US": 15.43,
+      "CA": 16.4,
+      "GB": 19.02,
+      "AE": 15.59
+    }
+  },
+  "hoodie-black": {
+    "colour": "black",
+    "variants": [
+      {
+        "size": "S",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "M",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "L",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "2XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161"
+      }
+    ],
+    "cost_S": {
+      "US": 37.07,
+      "CA": 38.67,
+      "GB": 38.59,
+      "AE": 37.44
+    }
+  },
+  "hoodie-white": {
+    "colour": "white",
+    "variants": [
+      {
+        "size": "S",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "M",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "L",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "2XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161"
+      }
+    ],
+    "cost_S": {
+      "US": 37.07,
+      "CA": 38.67,
+      "GB": 38.59,
+      "AE": 37.44
+    }
+  }
+}
