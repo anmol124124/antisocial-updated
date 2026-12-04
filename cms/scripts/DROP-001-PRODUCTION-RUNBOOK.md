@@ -38,56 +38,51 @@ time from the CMS — no code change needed to adjust them.
 
 ---
 
-## Prerequisites
+## What changed from the original handover (important — margins)
 
-1. **Node 18+** on the machine running the scripts.
-2. The repo checked out on branch `feature/drop-001-setup`.
-3. A **Directus admin token** for production (see next section).
+- **Tees raised $34.99 → $39.99.** At $34.99 the **UAE black tee** cost more to
+  make + ship (~$30.87) than it sold for — a **loss** on every unit, and the
+  UK tee margin was very thin too. $39.99 fixes both and keeps a healthy margin
+  in all four Gelato markets.
+- **India (INR) prices added** (tees ₹459, hoodies ₹1,199) — pegged to ~25–30%
+  margin over the confirmed Qikink cost. India was unpriced in the original doc.
+- Hoodies unchanged ($59.99 / $64.99 Members Club).
 
----
-
-## Step 1 — Get an admin token (production Directus)
-
-In the production Directus admin panel:
-
-1. Log in as an admin.
-2. Go to your **user profile** (bottom-left avatar) → **Token** field →
-   **Generate Token** → **Save**.
-3. Copy the token.
-
-> Security: this is an admin token. Use it only to run these scripts, from a
-> terminal. **Do not** put it in the site's `.env`, commit it, or paste it into
-> chat/email. After the run you can delete/regenerate it.
+All prices live in Directus and are editable any time without a code change.
 
 ---
 
-## Step 2 — Run the scripts
+## New environment variables to add (production site)
 
-From the repo root:
+India is a **new integration** (Qikink). Add these to the production web app env
+so Indian orders can be fulfilled. Get the values from the **Qikink dashboard →
+Integrations → Open/Custom API** (use the **live** keys, not sandbox):
 
-```bash
-cd cms/scripts
+| Variable | Value |
+|---|---|
+| `QIKINK_CLIENT_ID` | from Qikink dashboard (live) |
+| `QIKINK_CLIENT_SECRET` | from Qikink dashboard (live) |
+| `QIKINK_BASE_URL` | the live Qikink API base (leave empty = defaults to live) |
 
-# Production CMS + the admin token from Step 1
-export DIRECTUS_URL=https://cms.antisocialtalks.com
-export DIRECTUS_TOKEN=<paste-admin-token>
-
-# --- Preview first (writes nothing) ---
-node import-drop-001.mjs --dry
-node apply-drop-001-variants.mjs --dry
-
-# --- Then apply for real ---
-node import-drop-001.mjs            # creates the 29 products + prices
-node apply-drop-001-variants.mjs    # adds Gelato variants + Qikink/India config
-```
-
-Run **import first, then apply-variants** — the second builds on the first.
-Expected output: `created 29` (or `updated 29` on a re-run) from the import, and
-a per-product line from apply-variants.
+Gelato (`GELATO_API_KEY`) and Stripe are already in use for the other markets —
+no change there.
 
 ---
 
-## Step 3 — Verify
+## Running the two scripts
+
+Both scripts need only `DIRECTUS_URL` (= `https://cms.antisocialtalks.com`) and a
+**Directus admin token** (generate one in Directus → your profile → Token).
+Run **`import-drop-001.mjs` first, then `apply-drop-001-variants.mjs`** — the
+second builds on the first. Both have a `--dry` preview mode and are safe to
+re-run (idempotent, never delete).
+
+> Security: the admin token is for running the scripts only — don't put it in the
+> site's `.env` or commit it.
+
+---
+
+## Verify
 
 1. In Directus → `shop_products`: 29 Drop 001 items, status `published`, each with
    a `prices` map holding both USD and INR, `variants`, and (per market)
@@ -98,7 +93,7 @@ a per-product line from apply-variants.
 
 ---
 
-## Step 4 — Go live (after the physical sample is approved)
+## Go live (after the physical sample is approved)
 
 Products stay in "Coming Soon" until the shop is switched open. When ready:
 
