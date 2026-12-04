@@ -55,7 +55,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "Black": {
@@ -92,7 +93,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 64.99,
     "prices": {
-      "USD": 64.99
+      "USD": 64.99,
+      "INR": 1199
     },
     "colorways": {
       "Black": {
@@ -129,7 +131,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "Black": {
@@ -162,7 +165,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "Black": {
@@ -195,7 +199,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "Black": {
@@ -228,7 +233,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "Black": {
@@ -261,7 +267,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "Black": {
@@ -294,7 +301,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "Black": {
@@ -327,7 +335,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "Black": {
@@ -360,7 +369,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -397,7 +407,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -434,7 +445,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -471,7 +483,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -508,7 +521,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -545,7 +559,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -582,7 +597,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -619,7 +635,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -656,7 +673,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -693,7 +711,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -730,7 +749,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -767,7 +787,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -804,7 +825,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -841,7 +863,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -878,7 +901,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -915,7 +939,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -952,7 +977,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -989,7 +1015,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "White": {
@@ -1026,7 +1053,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 39.99,
     "prices": {
-      "USD": 39.99
+      "USD": 39.99,
+      "INR": 459
     },
     "colorways": {
       "White": {
@@ -1059,7 +1087,8 @@ const PRODUCTS = [
     "currency": "USD",
     "price": 59.99,
     "prices": {
-      "USD": 59.99
+      "USD": 59.99,
+      "INR": 1199
     },
     "colorways": {
       "Navy": {

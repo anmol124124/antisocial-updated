@@ -4,8 +4,9 @@
  *
  * Run AFTER import-drop-001.mjs. For each product it sets the confirmed Gelato
  * product ids + size variants (so it is buyable in US/CA/UK/UAE) and the
- * Qikink config for India. India stays "not available" until INR prices are
- * added to each product's `prices` (left out on purpose for now).
+ * Qikink config for India. INR prices are now set in import-drop-001.mjs
+ * (tees ₹459, hoodies ₹1199 — ~25-30% margin over Qikink cost), so once this
+ * script runs India is priced and buyable too.
  *
  * Idempotent, never deletes. Unavailable colours (Members Club cream, navy
  * hoodies) simply get no variants — left for a later decision.
