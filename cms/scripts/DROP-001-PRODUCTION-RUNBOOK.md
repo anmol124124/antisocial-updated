@@ -1,11 +1,12 @@
 # Drop 001 — Production Setup Runbook
 
 Everything needed to load the 49-variant Drop 001 merch into the live shop.
-Two scripts do the whole job. They only **create/update** products in Directus —
-they never delete anything, and re-running them is safe (idempotent).
+One script does the whole job: `setup-drop-001.mjs`. It only **creates/updates**
+products in Directus — it never deletes anything, and re-running it is safe
+(idempotent).
 
 Branch: **`feature/drop-001-setup`**
-Scripts live in: **`cms/scripts/`**
+Script lives in: **`cms/scripts/setup-drop-001.mjs`**
 
 ---
 
@@ -17,6 +18,10 @@ Scripts live in: **`cms/scripts/`**
 - **Qikink** config + **INR prices** → buyable in **India** (INR).
 - Unavailable colours (Members Club cream, the navy hoodies) are already resolved
   to their approved substitutes — nothing to decide at run time.
+- **26 buyable + 3 on blank-hold.** Outline Tee, Stack Tee and Stack Hoodie get a
+  product page but no sizes (not buyable) until the client confirms their blank —
+  Outline is a pocket tee, and Stack has no confirmed blank (Gelato has no navy
+  hoodie).
 
 Nothing goes on sale until the shop is switched open (final step) — products stay
 in "Coming Soon" until then.
@@ -69,15 +74,15 @@ no change there.
 
 ---
 
-## Running the two scripts
+## Running the script
 
-Both scripts need only `DIRECTUS_URL` (= `https://cms.antisocialtalks.com`) and a
-**Directus admin token** (generate one in Directus → your profile → Token).
-Run **`import-drop-001.mjs` first, then `apply-drop-001-variants.mjs`** — the
-second builds on the first. Both have a `--dry` preview mode and are safe to
-re-run (idempotent, never delete).
+`setup-drop-001.mjs` needs only `DIRECTUS_URL` (= `https://cms.antisocialtalks.com`)
+and a **Directus admin token** (generate one in Directus → your profile → Token).
+One run creates every product with its prices, sizes, Gelato link and Qikink
+(India) config. It has a `--dry` preview mode and is safe to re-run (idempotent,
+never deletes). Expected result: `created 29` (or `updated 29` on a re-run).
 
-> Security: the admin token is for running the scripts only — don't put it in the
+> Security: the admin token is for running the script only — don't put it in the
 > site's `.env` or commit it.
 
 ---
@@ -85,8 +90,8 @@ re-run (idempotent, never delete).
 ## Verify
 
 1. In Directus → `shop_products`: 29 Drop 001 items, status `published`, each with
-   a `prices` map holding both USD and INR, `variants`, and (per market)
-   `gelato_product_uid` / `qikink`.
+   a `prices` map holding both USD and INR. The 26 buyable ones also have
+   `variants`, `gelato_product_uid` and `qikink`; the 3 blank-hold ones don't.
 2. On the site's shop pages: each product shows a price in every market selector
    (US/CA/UK/UAE/India) — no "Not available in …" on the approved colours.
 3. Sizes S–2XL selectable; add-to-cart works per market.
@@ -106,9 +111,9 @@ That one flag turns all markets live at once.
 
 ## Safety notes
 
-- Scripts are **idempotent** — safe to re-run; they match products by `slug` and
-  update in place, never duplicate, never delete.
-- `--dry` on either script previews every change without writing.
+- The script is **idempotent** — safe to re-run; it matches products by `slug` and
+  updates in place, never duplicates, never deletes, never touches other products.
+- `--dry` previews every change without writing.
 - All product data (prices, copy, colours) is editable in Directus afterwards.
 
 ---
@@ -116,7 +121,8 @@ That one flag turns all markets live at once.
 ## Still open (not blockers for the run above)
 
 - **Commission %** — confirm the 25–30% band is what you want (INR already set to it).
-- **Photos** — confirm the 24 catalogue images + produce the 25 missing.
+- **Photos** — requested from the client (changed colours + unphotographed products).
+- **Outline / Stack** — client to confirm the blank before they become buyable.
 - **Physical sample** — approve, then flip `NEXT_PUBLIC_SHOP_OPEN=true`.
 - *(Optional)* exact INR back-print cost — current prices hold 25–30% on the
   estimate; can be confirmed to the rupee later if wanted.
@@ -125,8 +131,7 @@ That one flag turns all markets live at once.
 
 ## Files for this drop (all on `feature/drop-001-setup`)
 
-- `import-drop-001.mjs` — creates the products + prices
-- `apply-drop-001-variants.mjs` — Gelato variants + Qikink/India config
+- `setup-drop-001.mjs` — the one script: products, prices, sizes, Gelato + Qikink
 - `drop-001-gelato-variants.json` — fetched Gelato product UIDs (reference)
 - `drop-001-release-matrix.csv` — 49-variant checklist (reference)
 - `README-drop-001.md` — background notes
