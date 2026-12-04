@@ -58,11 +58,11 @@ const PRODUCTS = [
       "USD": 39.99
     },
     "colorways": {
-      "Cream": {
-        "swatch": "#EFE7D6"
-      },
       "Black": {
         "swatch": "#141414"
+      },
+      "White": {
+        "swatch": "#F4F4F2"
       }
     },
     "specs": {
@@ -80,8 +80,8 @@ const PRODUCTS = [
     "_profile": "T-03996",
     "_size_guide": "SG-03996",
     "_colours": [
-      "Cream",
-      "Black"
+      "Black",
+      "White"
     ]
   },
   {
@@ -95,11 +95,11 @@ const PRODUCTS = [
       "USD": 64.99
     },
     "colorways": {
-      "Cream": {
-        "swatch": "#EFE7D6"
-      },
       "Black": {
         "swatch": "#141414"
+      },
+      "Ecru": {
+        "swatch": "#D9CEB8"
       }
     },
     "specs": {
@@ -117,8 +117,8 @@ const PRODUCTS = [
     "_profile": "H-5161",
     "_size_guide": "SG-5161",
     "_colours": [
-      "Cream",
-      "Black"
+      "Black",
+      "Ecru"
     ]
   },
   {
@@ -403,8 +403,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -423,7 +423,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
@@ -477,8 +477,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -497,7 +497,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
@@ -551,8 +551,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -571,7 +571,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
@@ -625,8 +625,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -645,7 +645,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
@@ -699,8 +699,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -719,7 +719,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
@@ -773,8 +773,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -793,7 +793,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
@@ -847,8 +847,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -867,7 +867,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
@@ -921,8 +921,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -941,7 +941,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
@@ -995,8 +995,8 @@ const PRODUCTS = [
       "White": {
         "swatch": "#F4F4F2"
       },
-      "Navy": {
-        "swatch": "#1B2A4A"
+      "Black": {
+        "swatch": "#141414"
       }
     },
     "specs": {
@@ -1015,7 +1015,7 @@ const PRODUCTS = [
     "_size_guide": "SG-5161",
     "_colours": [
       "White",
-      "Navy"
+      "Black"
     ]
   },
   {
