@@ -32,13 +32,14 @@ in "Coming Soon" until then.
 
 | Product group | US / CA / UK / UAE (USD) | India (INR) |
 |---|---|---|
-| Tees (15) | $39.99 | ₹459 |
-| Hoodies (13) | $59.99 | ₹1,199 |
-| Members Club Hoodie | $64.99 | ₹1,199 |
+| Tees (15) | $39.99 | ₹569 |
+| Hoodies (13) | $59.99 | ₹1,399 |
+| Members Club Hoodie | $64.99 | ₹1,399 |
 
-INR is pegged to ~25–30% margin over the confirmed Qikink DTG cost
+INR is pegged to ~25–30% margin over the full Qikink cost per order: DTG print
 (oversized tee ₹273 front / ~₹330 front+back; oversized hoodie ₹777 front /
-~₹850 front+back). All prices are stored as data in Directus and editable any
+~₹850 front+back) + ~5% GST + shipping (₹63.70 per 500 g, air), since India
+delivery is free to the customer. All-in: tee ~₹410, hoodie ~₹956–1,020. All prices are stored as data in Directus and editable any
 time from the CMS — no code change needed to adjust them.
 
 ---
@@ -49,8 +50,9 @@ time from the CMS — no code change needed to adjust them.
   make + ship (~$30.87) than it sold for — a **loss** on every unit, and the
   UK tee margin was very thin too. $39.99 fixes both and keeps a healthy margin
   in all four Gelato markets.
-- **India (INR) prices added** (tees ₹459, hoodies ₹1,199) — pegged to ~25–30%
-  margin over the confirmed Qikink cost. India was unpriced in the original doc.
+- **India (INR) prices added** (tees ₹569, hoodies ₹1,399) — pegged to ~25–30%
+  margin over the full Qikink cost incl. GST and shipping (India delivery is
+  free to the customer). India was unpriced in the original doc.
 - Hoodies unchanged ($59.99 / $64.99 Members Club).
 
 All prices live in Directus and are editable any time without a code change.
