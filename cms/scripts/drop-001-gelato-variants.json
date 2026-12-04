@@ -153,5 +153,31 @@
       "GB": 38.59,
       "AE": 37.44
     }
+  },
+  "hoodie-ecru": {
+    "colour": "ecru",
+    "variants": [
+      {
+        "size": "S",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_ecru_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "M",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_ecru_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "L",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_ecru_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_ecru_gpr_4-4_as-colour_5161"
+      },
+      {
+        "size": "2XL",
+        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_ecru_gpr_4-4_as-colour_5161"
+      }
+    ],
+    "cost_S": {}
   }
 }
