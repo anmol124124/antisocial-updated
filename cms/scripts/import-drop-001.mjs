@@ -127,9 +127,9 @@ const PRODUCTS = [
     "description": "A narrow UNORTHODOX chest mark barely breaks the black. Turn around and the same word takes over in condensed capitals.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "Black": {
@@ -193,9 +193,9 @@ const PRODUCTS = [
     "description": "Black and white, with nothing softened. A small UNFILTERED mark sits up front, then gets the full line across the back.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "Black": {
@@ -259,9 +259,9 @@ const PRODUCTS = [
     "description": "A black tee with an editor’s favourite word turned on its head. UNEDITED is small at the chest and given a full line across the back.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "Black": {
@@ -325,9 +325,9 @@ const PRODUCTS = [
     "description": "Light text on black, with a quiet chest mark and UNORTHODOX across the back.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "Black": {
@@ -358,9 +358,9 @@ const PRODUCTS = [
     "description": "From the front, a navy signature on white. On the back, A Society of Hypocrites reads like the headline someone was too polite to print.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -432,9 +432,9 @@ const PRODUCTS = [
     "description": "The bluntest line in the cleanest colourway. What a fucking privilege sits in navy italics on the back of a white tee.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -506,9 +506,9 @@ const PRODUCTS = [
     "description": "The sort of thing usually said under your breath. Socially acceptable bullshit is set in navy italics on the back of a white tee.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -580,9 +580,9 @@ const PRODUCTS = [
     "description": "Clean white, navy italics and a well-earned side-eye. Performative as fuck takes the back while the chest stays understated.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -654,9 +654,9 @@ const PRODUCTS = [
     "description": "The irony is that the white tee looks so well behaved. The line on the back, set in navy, is less restrained.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -728,9 +728,9 @@ const PRODUCTS = [
     "description": "Navy italics give a long line room to land. Ignorance must be fucking lovely reads across the white back, with a small signature up front.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -802,9 +802,9 @@ const PRODUCTS = [
     "description": "Everybody’s offended gets navy italics and a white ground. There’s no need to add a second line to the argument.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -876,9 +876,9 @@ const PRODUCTS = [
     "description": "Start with a difference of opinion. The white tee carries I disagree, let’s talk in navy, in a layout that keeps the invitation on the back.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -950,9 +950,9 @@ const PRODUCTS = [
     "description": "A white tee that gets to the point in one lowercase word. The navy antisocial back print keeps the rest unspoken.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
@@ -1024,9 +1024,9 @@ const PRODUCTS = [
     "description": "Navy on white. A small mark sits at the chest; A Society of Hypocrites is stacked on the back.",
     "status": "published",
     "currency": "USD",
-    "price": 34.99,
+    "price": 39.99,
     "prices": {
-      "USD": 34.99
+      "USD": 39.99
     },
     "colorways": {
       "White": {
