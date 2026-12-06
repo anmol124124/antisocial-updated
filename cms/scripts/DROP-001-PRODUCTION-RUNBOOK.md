@@ -60,7 +60,7 @@ After sample approval: `NEXT_PUBLIC_SHOP_OPEN=true` (plus Stripe keys and
 - Images are AI-assisted staging, mostly ~500 px wide; higher-resolution versions
   are needed for sharp product pages, and the client's note says they shouldn't be
   presented as verified product photos until a sample is approved.
-- India blanks: Qikink codes are the shop's existing ones (`MRnHs` tee, `UHd`
-  hoodie). INR prices were costed on Qikink's oversized blanks; confirm the code
-  in Qikink matches the oversized fit before India goes live. The Ecru hoodie is
-  not sold in India (Qikink has no ecru).
+- India blanks (checked in Qikink's SKU list): tees `UOsMRnHs` = Unisex
+  Oversized Classic T-Shirt UC22, hoodies `UOsHd` = Unisex TriLayer Comfort
+  Oversized Hoodie UH32; both Black/White, S–XXL. The Ecru hoodie is not sold
+  in India (Qikink has no ecru).

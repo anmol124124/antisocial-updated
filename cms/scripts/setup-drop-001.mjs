@@ -45,13 +45,14 @@ if (!HANDOVER || !URL || !TOKEN || !SITE) {
 
 /**
  * India (Qikink): the Qikink SKU per garment, "{color}" and "{size}" filled in
- * per order. Same codes as the shop's existing India products. To move India to
+ * per order: UOsMRnHs = Unisex Oversized Classic T-Shirt UC22, UOsHd = Unisex
+ * TriLayer Comfort Oversized Hoodie UH32 (both Black/White, S-XXL). To move India to
  * another Qikink blank, change the code here and re-run; an empty template turns
  * that garment off for India ("Not available in India").
  */
 const QIKINK = {
-  tee: { sku_template: 'MRnHs-{color}-{size}', designs: { fr: { width: 11.25, height: 15 }, bk: { width: 11.25, height: 15 } } },
-  hoodie: { sku_template: 'UHd-{color}-{size}', designs: { fr: { width: 10, height: 13.33 }, bk: { width: 11.25, height: 15 } } },
+  tee: { sku_template: 'UOsMRnHs-{color}-{size}', designs: { fr: { width: 11.25, height: 15 }, bk: { width: 11.25, height: 15 } } },
+  hoodie: { sku_template: 'UOsHd-{color}-{size}', designs: { fr: { width: 10, height: 13.33 }, bk: { width: 11.25, height: 15 } } },
 };
 const QIKINK_COLOUR_CODES = { Black: 'Bk', White: 'Wh' }; // Qikink has no ecru: the ecru hoodie stays Gelato-only.
 
