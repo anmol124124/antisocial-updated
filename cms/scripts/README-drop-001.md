@@ -1,36 +1,31 @@
 # AntiSocial Drop 001 — product setup
 
 One script puts the Drop 001 products into the shop: `setup-drop-001.mjs`.
-It needs Node 18+, `DIRECTUS_URL` and an admin `DIRECTUS_TOKEN`, never deletes
-anything, and is safe to re-run (matches products on slug). Add `--dry` to
-preview without writing.
+It is built from the client's **"00 CURRENT HANDOVER | AntiSocial Drop 001"**
+(5 Dec 2026) and reads that folder for the photos and print files.
 
 ```
-DIRECTUS_URL=https://cms.antisocialtalks.com DIRECTUS_TOKEN=<admin> node setup-drop-001.mjs --dry   # preview
-DIRECTUS_URL=https://cms.antisocialtalks.com DIRECTUS_TOKEN=<admin> node setup-drop-001.mjs         # apply
+DIRECTUS_URL=<cms> DIRECTUS_TOKEN=<admin> SITE_URL=https://antisocialtalks.com \
+  node setup-drop-001.mjs "<path to 00 CURRENT HANDOVER _ AntiSocial Drop 001>" --dry   # preview
+DIRECTUS_URL=<cms> DIRECTUS_TOKEN=<admin> SITE_URL=https://antisocialtalks.com \
+  node setup-drop-001.mjs "<path to 00 CURRENT HANDOVER _ AntiSocial Drop 001>"         # apply
 ```
 
-In one pass it creates/updates the 29 product pages with copy, colourways,
-specs and prices (USD + INR), and for the 26 buyable ones adds the size
-variants + Gelato product id (US/CA/UK/UAE) and the Qikink config (India).
-The confirmed Gelato ids are embedded (fetched from the Gelato catalogue).
+In one pass it:
+- creates/updates the **24 product pages (44 colour variants)** from the Master
+  Product Catalogue: titles (asterisk spelling), descriptions, per-colour
+  details, specs, prices (USD + INR)
+- uploads the **5 gallery images per colour (220)** and the **front + back print
+  files** per colour, and links them (print files via `SITE_URL/api/assets/<id>`
+  so Gelato can download them)
+- adds the size variants + Gelato ids (US/CA/UK/UAE) and the Qikink config (India)
+- sets earlier Drop 001 pages that are no longer in the assortment (Unedited,
+  Outline, Stack, the old uncensored URLs) to **draft**
 
-The 3 blank-hold items — outline-tee (pocket tee), stack-tee, stack-hoodie
-(navy; Gelato has no navy hoodie) — get a page but no sizes, so they can't be
-bought until the client confirms a blank.
+Needs Node 18+. Never deletes anything; safe to re-run (products match on slug,
+unchanged files are reused). Keep `NEXT_PUBLIC_SHOP_OPEN=false` until launch.
 
-Keep `NEXT_PUBLIC_SHOP_OPEN=false` ("Coming Soon") until launch.
-
-## Re-map from the Release Matrix (optional)
-`apply-gelato-ids.mjs` (CSV-driven) is kept for re-mapping Gelato ids from a
-filled `drop-001-release-matrix.csv`:
-```
-DIRECTUS_URL=.. DIRECTUS_TOKEN=<admin> node apply-gelato-ids.mjs drop-001-release-matrix.csv --dry
-```
-
-## Still pending (needs others)
-- Photos: requested from the client (changed colours + unphotographed products).
-- Blank for the 3 hold items (outline-tee, stack-tee, stack-hoodie).
-- Physical sample approval, then set NEXT_PUBLIC_SHOP_OPEN=true to go live.
+`apply-gelato-ids.mjs` (CSV-driven) is kept for re-mapping Gelato ids from
+`drop-001-release-matrix.csv` (the older 49-row matrix, reference only).
 
 See `DROP-001-PRODUCTION-RUNBOOK.md` for the production handover.

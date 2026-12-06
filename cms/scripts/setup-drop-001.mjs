@@ -1,3433 +1,2678 @@
 #!/usr/bin/env node
 /**
  * AntiSocial Drop 001 — one-step setup for Directus (shop_products).
+ * Built from the client's "00 CURRENT HANDOVER | AntiSocial Drop 001" (5 Dec 2026),
+ * the single source for the live assortment: 44 colour variants on 24 product pages.
  *
- * For each of the 29 Drop 001 products it creates (or updates) the product page
- * with its copy, colours, specs and prices (USD + INR), plus everything that
+ * For each product it creates (or updates) the page with its title, description,
+ * colours, per-colour details, specs and prices (USD + INR), uploads the five
+ * gallery images and the front/back print files of every colour, and adds what
  * makes it buyable:
- *   - size variants + Gelato product ids  -> US / CA / UK / UAE
- *   - Qikink config + INR price           -> India
+ *   - size variants + Gelato product ids   -> US / CA / UK / UAE
+ *   - Qikink config                         -> India (see QIKINK below)
  *
- * The 3 blank-hold items (outline-tee, stack-tee, stack-hoodie) get a page but
- * no variants, so they cannot be bought until a blank is confirmed.
+ * Earlier Drop 001 pages that are no longer in the assortment (Unedited, Outline,
+ * Stack, and the old uncensored URLs) are switched to draft if they exist. Nothing
+ * is ever deleted, and products outside Drop 001 are never touched.
  *
- * Safe to re-run: matches products on slug and updates in place. Never deletes
- * and never touches products outside Drop 001.
+ * USAGE (Node 18+), with the handover folder downloaded from Google Drive:
+ *   DIRECTUS_URL=<the CMS the site reads>  DIRECTUS_TOKEN=<admin token>  \
+ *   SITE_URL=https://antisocialtalks.com  \
+ *   node setup-drop-001.mjs "<path to 00 CURRENT HANDOVER _ AntiSocial Drop 001>" [--dry]
  *
- * Needs DIRECTUS_URL and an admin DIRECTUS_TOKEN. Add --dry to preview without
- * writing anything. Keep NEXT_PUBLIC_SHOP_OPEN=false until launch.
+ * SITE_URL is the public site address: Gelato downloads the print files from
+ * <SITE_URL>/api/assets/<file id>. --dry checks every file and lists the changes
+ * without writing. Safe to re-run: products match on slug, and a file whose
+ * contents are unchanged is reused instead of uploaded again.
+ * Keep NEXT_PUBLIC_SHOP_OPEN=false until launch.
  */
 
+import { readFileSync, existsSync } from 'node:fs';
+import { join, basename, extname } from 'node:path';
+import { createHash } from 'node:crypto';
+
+const args = process.argv.slice(2);
+const DRY = args.includes('--dry');
+const HANDOVER = args.find((a) => !a.startsWith('--'));
 const URL = (process.env.DIRECTUS_URL || '').replace(/\/+$/, '');
 const TOKEN = process.env.DIRECTUS_TOKEN || '';
-const DRY = process.argv.includes('--dry');
+const SITE = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/+$/, '');
 
-if (!URL || !TOKEN) {
-  console.error('Set DIRECTUS_URL and DIRECTUS_TOKEN (admin). See the header of this file.');
+if (!HANDOVER || !URL || !TOKEN || !SITE) {
+  console.error('Usage: DIRECTUS_URL=.. DIRECTUS_TOKEN=<admin> SITE_URL=https://antisocialtalks.com node setup-drop-001.mjs "<handover folder>" [--dry]');
   process.exit(1);
 }
 
-const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` };
+/**
+ * India (Qikink): the Qikink SKU per garment, "{color}" and "{size}" filled in
+ * per order. Same codes as the shop's existing India products. To move India to
+ * another Qikink blank, change the code here and re-run; an empty template turns
+ * that garment off for India ("Not available in India").
+ */
+const QIKINK = {
+  tee: { sku_template: 'MRnHs-{color}-{size}', designs: { fr: { width: 11.25, height: 15 }, bk: { width: 11.25, height: 15 } } },
+  hoodie: { sku_template: 'UHd-{color}-{size}', designs: { fr: { width: 10, height: 13.33 }, bk: { width: 11.25, height: 15 } } },
+};
+const QIKINK_COLOUR_CODES = { Black: 'Bk', White: 'Wh' }; // Qikink has no ecru: the ecru hoodie stays Gelato-only.
 
-async function api(path, init) {
-  const res = await fetch(`${URL}${path}`, { ...init, headers: { ...H, ...(init && init.headers) } });
+/** Earlier Drop 001 slugs that the 5 Dec handover removed or renamed: set to draft if present. */
+const RETIRED_SLUGS = [
+  'unedited-tee', 'unedited-hoodie', 'outline-tee', 'stack-tee', 'stack-hoodie',
+  'what-a-fucking-privilege-tee', 'what-a-fucking-privilege-hoodie',
+  'socially-acceptable-bullshit-tee', 'socially-acceptable-bullshit-hoodie',
+  'performative-as-fuck-tee', 'performative-as-fuck-hoodie',
+  'the-fucking-irony-tee', 'the-fucking-irony-hoodie',
+  'ignorance-must-be-fucking-lovely-tee', 'ignorance-must-be-fucking-lovely-hoodie',
+];
+
+const H = { Authorization: `Bearer ${TOKEN}` };
+async function api(path, init = {}) {
+  const headers = init.raw ? H : { ...H, 'Content-Type': 'application/json' };
+  const res = await fetch(`${URL}${path}`, { ...init, body: init.raw || init.body, headers });
   const text = await res.text();
   let body; try { body = text ? JSON.parse(text) : {}; } catch { body = { raw: text }; }
   if (!res.ok) throw new Error(`${res.status} ${body?.errors?.[0]?.message || res.statusText}`);
   return body;
 }
-
+const q = (o) => encodeURIComponent(JSON.stringify(o));
 async function findBySlug(slug) {
-  const q = encodeURIComponent(JSON.stringify({ slug: { _eq: slug } }));
-  const r = await api(`/items/shop_products?filter=${q}&fields=id&limit=1`);
-  return r.data && r.data[0] ? r.data[0].id : null;
+  const r = await api(`/items/shop_products?filter=${q({ slug: { _eq: slug } })}&fields=id,status&limit=1`);
+  return r.data && r.data[0] ? r.data[0] : null;
 }
 
-// Product pages: copy, colourways, specs, USD + INR prices.
-// Underscore-prefixed keys are notes for humans and are not sent to Directus.
+const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
+const uploaded = new Map();
+let fresh = 0, reused = 0;
+/** Upload once; the title carries a fingerprint of the contents, so a re-run reuses unchanged files. */
+async function upload(rel, label) {
+  if (uploaded.has(rel)) return uploaded.get(rel);
+  const bytes = readFileSync(join(HANDOVER, rel));
+  const title = `${label} [${createHash('sha1').update(bytes).digest('hex').slice(0, 10)}]`;
+  const found = (await api(`/files?filter=${q({ title: { _eq: title } })}&fields=id&limit=1`)).data?.[0];
+  let id;
+  if (found) { id = found.id; reused++; }
+  else {
+    const form = new FormData();
+    form.append('title', title);
+    form.append('file', new Blob([bytes], { type: TYPES[extname(rel).toLowerCase()] || 'application/octet-stream' }), basename(rel));
+    id = (await api('/files', { method: 'POST', raw: form })).data.id;
+    fresh++;
+  }
+  uploaded.set(rel, id);
+  return id;
+}
+
+// The 24 product pages from the Master Product Catalogue ("Active Products"),
+// with gallery and print-file paths relative to the handover folder.
 const PRODUCTS = [
-  {
-    "slug": "members-club-tee",
-    "title": "Members Club Tee",
-    "description": "A small club mark in black on cream. On the back, the stacked Members Club lettering makes the introduction for you.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      },
-      "White": {
-        "swatch": "#F4F4F2"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 100,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "Black",
-      "White"
-    ]
+ {
+  "slug": "members-club-tee",
+  "title": "Members Club Tee",
+  "collection": "Members Club",
+  "description": "A small club mark in black on white. On the back, the stacked Members Club lettering makes the introduction for you.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
   },
-  {
-    "slug": "members-club-hoodie",
-    "title": "Members Club Hoodie",
-    "description": "Cream keeps the front easy to wear. The black Members Club stack takes up the back, where the eye goes as soon as you turn.",
-    "status": "published",
-    "currency": "USD",
-    "price": 64.99,
-    "prices": {
-      "USD": 64.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      },
-      "Ecru": {
-        "swatch": "#D9CEB8"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 101,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "Black",
-      "Ecru"
-    ]
+  "colorways": {
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small stacked Members Club mark at the wearer’s left chest. Large stacked Members Club lettering on the back.",
+    "photo": "01 Members Club/Members Club/members-club-white-tee__01-front__AI-REVIEW.jpg",
+    "gallery": [
+     "01 Members Club/Members Club/members-club-white-tee__02-back__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-white-tee__03-chest-detail__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-white-tee__04-fabric-detail__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-white-tee__05-neckline-detail__AI-REVIEW.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/01 Members Club/members-club-white-tee-front.png",
+     "back": "04 Print artwork/01 Members Club/members-club-white-tee-back.png"
+    }
+   },
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with cream artwork. Small stacked Members Club mark at the wearer’s left chest. Large stacked Members Club lettering on the back.",
+    "photo": "01 Members Club/Members Club/members-club-black-tee__01-front__AI-REVIEW.jpg",
+    "gallery": [
+     "01 Members Club/Members Club/members-club-black-tee__02-back__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-black-tee__03-chest-detail__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-black-tee__04-fabric-detail__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-black-tee__05-neckline-detail__AI-REVIEW.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/01 Members Club/members-club-black-tee-front.png",
+     "back": "04 Print artwork/01 Members Club/members-club-black-tee-back.png"
+    }
+   }
   },
-  {
-    "slug": "unorthodox-tee",
-    "title": "Unorthodox Tee",
-    "description": "A narrow UNORTHODOX chest mark barely breaks the black. Turn around and the same word takes over in condensed capitals.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 102,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "Black"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "unorthodox-hoodie",
-    "title": "Unorthodox Hoodie",
-    "description": "A layer for doing things your own way. UNORTHODOX runs across the black back, with Anti Social set neatly underneath.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 103,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "Black"
-    ]
+  "sort": 100,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-members-club-white-tee",
+   "AS01-members-club-black-tee"
+  ]
+ },
+ {
+  "slug": "members-club-hoodie",
+  "title": "Members Club Hoodie",
+  "collection": "Members Club",
+  "description": "Ecru keeps the front easy to wear. The black Members Club stack takes up the back, where the eye goes as soon as you turn.",
+  "status": "published",
+  "currency": "USD",
+  "price": 64.99,
+  "prices": {
+   "USD": 64.99,
+   "INR": 1399
   },
-  {
-    "slug": "unfiltered-tee",
-    "title": "Unfiltered Tee",
-    "description": "Black and white, with nothing softened. A small UNFILTERED mark sits up front, then gets the full line across the back.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 104,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "Black"
-    ]
+  "colorways": {
+   "Ecru": {
+    "swatch": "#D9CEB8",
+    "note": "Ecru with black artwork. Small stacked Members Club mark at the wearer’s left chest. Large stacked Members Club lettering on the back.",
+    "photo": "01 Members Club/Members Club/members-club-ecru-hoodie__01-front__AI-REVIEW.jpg",
+    "gallery": [
+     "01 Members Club/Members Club/members-club-ecru-hoodie__02-back__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-ecru-hoodie__03-chest-detail__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-ecru-hoodie__04-fabric-detail__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-ecru-hoodie__05-hood-detail__AI-REVIEW.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/01 Members Club/members-club-ecru-hoodie-front.png",
+     "back": "04 Print artwork/01 Members Club/members-club-ecru-hoodie-back.png"
+    }
+   },
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with cream artwork. Small stacked Members Club mark at the wearer’s left chest. Large stacked Members Club lettering on the back.",
+    "photo": "01 Members Club/Members Club/members-club-black-hoodie__01-front__AI-REVIEW.jpg",
+    "gallery": [
+     "01 Members Club/Members Club/members-club-black-hoodie__02-back__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-black-hoodie__03-chest-detail__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-black-hoodie__04-fabric-detail__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-black-hoodie__05-hood-detail__AI-REVIEW.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/01 Members Club/members-club-black-hoodie-front.png",
+     "back": "04 Print artwork/01 Members Club/members-club-black-hoodie-back.png"
+    }
+   }
   },
-  {
-    "slug": "unfiltered-hoodie",
-    "title": "Unfiltered Hoodie",
-    "description": "UNFILTERED belongs on the back of a hoodie you can pull on without thinking. A smaller white mark stays at the chest.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 105,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "Black"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "unedited-tee",
-    "title": "Unedited Tee",
-    "description": "A black tee with an editor’s favourite word turned on its head. UNEDITED is small at the chest and given a full line across the back.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 106,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "Black"
-    ]
+  "sort": 101,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_ecru_gpr_4-4_as-colour_5161",
+    "color": "Ecru",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_ecru_gpr_4-4_as-colour_5161",
+    "color": "Ecru",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_ecru_gpr_4-4_as-colour_5161",
+    "color": "Ecru",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_ecru_gpr_4-4_as-colour_5161",
+    "color": "Ecru",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_ecru_gpr_4-4_as-colour_5161",
+    "color": "Ecru",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-members-club-ecru-hoodie",
+   "AS01-members-club-black-hoodie"
+  ]
+ },
+ {
+  "slug": "unorthodox-tee",
+  "title": "Unorthodox Tee",
+  "collection": "The Unscripted Edit",
+  "description": "A narrow UNORTHODOX chest mark barely breaks the black. Turn around and the same word takes over in condensed capitals.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
   },
-  {
-    "slug": "unedited-hoodie",
-    "title": "Unedited Hoodie",
-    "description": "UNEDITED in white on black. The front gives little away until the lettering takes over the back.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 107,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "Black"
-    ]
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small UNORTHODOX mark with Anti Social at the wearer’s left chest. Condensed UNORTHODOX statement with Anti Social beneath on the back.",
+    "photo": "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--01-front-model--AI-REVIEW.jpg",
+    "gallery": [
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--02-back-model--AI-REVIEW.jpg",
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--03-chest-artwork--AI-CROP-REVIEW.jpg",
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--04-fabric-detail--AI-CROP-REVIEW.jpg",
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--05-neckline-detail--AI-CROP-REVIEW.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/02 The Unscripted Edit/unorthodox-black-tee-front.png",
+     "back": "04 Print artwork/02 The Unscripted Edit/unorthodox-black-tee-back.png"
+    }
+   }
   },
-  {
-    "slug": "outline-tee",
-    "title": "Unorthodox Pocket Tee",
-    "description": "Light text on black, with a quiet chest mark and UNORTHODOX across the back.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 108,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": true,
-    "_profile": "T-POCKET",
-    "_size_guide": "SG-OUTLINE-HOLD",
-    "_colours": [
-      "Black"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "a-society-of-hypocrites-tee",
-    "title": "A Society of Hypocrites Tee",
-    "description": "From the front, a navy signature on white. On the back, A Society of Hypocrites reads like the headline someone was too polite to print.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 109,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "sort": 102,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-unorthodox-black-tee"
+  ]
+ },
+ {
+  "slug": "unorthodox-hoodie",
+  "title": "Unorthodox Hoodie",
+  "collection": "The Unscripted Edit",
+  "description": "A layer for doing things your own way. UNORTHODOX runs across the black back, with Anti Social set neatly underneath.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
   },
-  {
-    "slug": "a-society-of-hypocrites-hoodie",
-    "title": "A Society of Hypocrites Hoodie",
-    "description": "A white pullover with a shade of dry humour. The navy A Society of Hypocrites graphic sits on the back beneath the hood line.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 110,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small UNORTHODOX mark with Anti Social at the wearer’s left chest. Condensed UNORTHODOX statement with Anti Social beneath on the back.",
+    "photo": "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--01-front-model--AI-REVIEW.jpg",
+    "gallery": [
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--02-back-model--AI-REVIEW.jpg",
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--03-chest-artwork--AI-CROP-REVIEW.jpg",
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--04-fabric-detail--AI-CROP-REVIEW.jpg",
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--05-hood-detail--AI-CROP-REVIEW.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/02 The Unscripted Edit/unorthodox-black-hoodie-front.png",
+     "back": "04 Print artwork/02 The Unscripted Edit/unorthodox-black-hoodie-back.png"
+    }
+   }
   },
-  {
-    "slug": "what-a-fucking-privilege-tee",
-    "title": "What a fucking privilege Tee",
-    "description": "The bluntest line in the cleanest colourway. What a fucking privilege sits in navy italics on the back of a white tee.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 111,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "what-a-fucking-privilege-hoodie",
-    "title": "What a fucking privilege Hoodie",
-    "description": "A white layer with a phrase that doesn’t need explaining. Navy lettering carries What a fucking privilege on the back.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 112,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "sort": 103,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-unorthodox-black-hoodie"
+  ]
+ },
+ {
+  "slug": "unfiltered-tee",
+  "title": "Unfiltered Tee",
+  "collection": "The Unscripted Edit",
+  "description": "Black and white, with nothing softened. A small UNFILTERED mark sits up front, then gets the full line across the back.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
   },
-  {
-    "slug": "socially-acceptable-bullshit-tee",
-    "title": "Socially acceptable bullshit Tee",
-    "description": "The sort of thing usually said under your breath. Socially acceptable bullshit is set in navy italics on the back of a white tee.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 113,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small UNFILTERED mark with Anti Social at the wearer’s left chest. Condensed UNFILTERED statement with Anti Social beneath on the back.",
+    "photo": "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--01-front-model--AI-REVIEW.jpg",
+    "gallery": [
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--02-back-model--AI-REVIEW.jpg",
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--03-chest-artwork--AI-CROP-REVIEW.jpg",
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--04-fabric-detail--AI-CROP-REVIEW.jpg",
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--05-neckline-detail--AI-CROP-REVIEW.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/02 The Unscripted Edit/unfiltered-black-tee-front.png",
+     "back": "04 Print artwork/02 The Unscripted Edit/unfiltered-black-tee-back.png"
+    }
+   }
   },
-  {
-    "slug": "socially-acceptable-bullshit-hoodie",
-    "title": "Socially acceptable bullshit Hoodie",
-    "description": "The front looks perfectly presentable. Turn the white hoodie around and Socially acceptable bullshit is printed across the back in navy.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 114,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "performative-as-fuck-tee",
-    "title": "Performative as fuck Tee",
-    "description": "Clean white, navy italics and a well-earned side-eye. Performative as fuck takes the back while the chest stays understated.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 115,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "sort": 104,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-unfiltered-black-tee"
+  ]
+ },
+ {
+  "slug": "unfiltered-hoodie",
+  "title": "Unfiltered Hoodie",
+  "collection": "The Unscripted Edit",
+  "description": "UNFILTERED belongs on the back of a hoodie you can pull on without thinking. A smaller white mark stays at the chest.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
   },
-  {
-    "slug": "performative-as-fuck-hoodie",
-    "title": "Performative as fuck Hoodie",
-    "description": "Understated from the front, less patient from the back. Navy Performative as fuck lettering breaks the white of the pullover.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 116,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small UNFILTERED mark with Anti Social at the wearer’s left chest. Condensed UNFILTERED statement with Anti Social beneath on the back.",
+    "photo": "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--01-front-model--AI-REVIEW.jpg",
+    "gallery": [
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--02-back-model--AI-REVIEW.jpg",
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--03-chest-artwork--AI-CROP-REVIEW.jpg",
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--04-fabric-detail--AI-CROP-REVIEW.jpg",
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--05-hood-detail--AI-CROP-REVIEW.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/02 The Unscripted Edit/unfiltered-black-hoodie-front.png",
+     "back": "04 Print artwork/02 The Unscripted Edit/unfiltered-black-hoodie-back.png"
+    }
+   }
   },
-  {
-    "slug": "the-fucking-irony-tee",
-    "title": "The fucking irony Tee",
-    "description": "The irony is that the white tee looks so well behaved. The line on the back, set in navy, is less restrained.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 117,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "the-fucking-irony-hoodie",
-    "title": "The fucking irony Hoodie",
-    "description": "The white pullover saves its punchline for the back. Navy italic lettering sets off The fucking irony.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 118,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "sort": 105,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-unfiltered-black-hoodie"
+  ]
+ },
+ {
+  "slug": "antisocial-tee",
+  "title": "Antisocial Tee",
+  "collection": "Social Commentary",
+  "description": "The quietest statement in the collection is one word.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
   },
-  {
-    "slug": "ignorance-must-be-fucking-lovely-tee",
-    "title": "Ignorance must be fucking lovely Tee",
-    "description": "Navy italics give a long line room to land. Ignorance must be fucking lovely reads across the white back, with a small signature up front.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 119,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Antisocial” across the back.",
+    "photo": "03 Social Commentary/Antisocial/antisocial--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Antisocial/antisocial--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/antisocial--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Antisocial” across the back.",
+    "photo": "03 Social Commentary/Antisocial/antisocial--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Antisocial/antisocial--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/antisocial--white-tee--back.png"
+    }
+   }
   },
-  {
-    "slug": "ignorance-must-be-fucking-lovely-hoodie",
-    "title": "Ignorance must be fucking lovely Hoodie",
-    "description": "There’s nothing coy about the line on the back of this white hoodie. The navy type does the talking.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 120,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "everybodys-offended-tee",
-    "title": "Everybody’s offended Tee",
-    "description": "Everybody’s offended gets navy italics and a white ground. There’s no need to add a second line to the argument.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 121,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "sort": 106,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-antisocial-black-tee",
+   "AS01-antisocial-white-tee"
+  ]
+ },
+ {
+  "slug": "antisocial-hoodie",
+  "title": "Antisocial Hoodie",
+  "collection": "Social Commentary",
+  "description": "The quietest statement in the collection is one word.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
   },
-  {
-    "slug": "everybodys-offended-hoodie",
-    "title": "Everybody’s offended Hoodie",
-    "description": "A small navy signature on the front of a white hoodie. Everybody’s offended takes its turn on the back.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 122,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Antisocial” across the back.",
+    "photo": "03 Social Commentary/Antisocial/antisocial--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Antisocial/antisocial--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/antisocial-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Antisocial” across the back.",
+    "photo": "03 Social Commentary/Antisocial/antisocial--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Antisocial/antisocial--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--back.png"
+    }
+   }
   },
-  {
-    "slug": "i-disagree-lets-talk-tee",
-    "title": "I disagree, let’s talk Tee",
-    "description": "Start with a difference of opinion. The white tee carries I disagree, let’s talk in navy, in a layout that keeps the invitation on the back.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 123,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "i-disagree-lets-talk-hoodie",
-    "title": "I disagree, let’s talk Hoodie",
-    "description": "The white pullover sets the invitation in navy on the back. It’s the one line in the collection that asks for a reply.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 124,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "sort": 107,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-antisocial-black-hoodie",
+   "AS01-antisocial-white-hoodie"
+  ]
+ },
+ {
+  "slug": "a-society-of-hypocrites-tee",
+  "title": "A Society of Hypocrites Tee",
+  "collection": "Social Commentary",
+  "description": "A small chest mark up front. The observation is on the back.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
   },
-  {
-    "slug": "antisocial-tee",
-    "title": "antisocial Tee",
-    "description": "A white tee that gets to the point in one lowercase word. The navy antisocial back print keeps the rest unspoken.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 125,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White",
-      "Navy"
-    ]
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “A Society of Hypocrites” across the back.",
+    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/a-society-of-hypocrites--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “A Society of Hypocrites” across the back.",
+    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/a-society-of-hypocrites--white-tee--back.png"
+    }
+   }
   },
-  {
-    "slug": "antisocial-hoodie",
-    "title": "antisocial Hoodie",
-    "description": "The white hoodie pairs a small navy chest signature with lowercase antisocial across the back. Nothing more needs saying.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      },
-      "Black": {
-        "swatch": "#141414"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 126,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": false,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "White",
-      "Black"
-    ]
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
   },
-  {
-    "slug": "stack-tee",
-    "title": "A Society of Hypocrites Tee | Alternate Layout",
-    "description": "Navy on white. A small mark sits at the chest; A Society of Hypocrites is stacked on the back.",
-    "status": "published",
-    "currency": "USD",
-    "price": 39.99,
-    "prices": {
-      "USD": 39.99,
-      "INR": 569
-    },
-    "colorways": {
-      "White": {
-        "swatch": "#F4F4F2"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Oversized",
-        "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 127,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": true,
-    "_profile": "T-03996",
-    "_size_guide": "SG-03996",
-    "_colours": [
-      "White"
-    ]
+  "sort": 108,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-a-society-of-hypocrites-black-tee",
+   "AS01-a-society-of-hypocrites-white-tee"
+  ]
+ },
+ {
+  "slug": "a-society-of-hypocrites-hoodie",
+  "title": "A Society of Hypocrites Hoodie",
+  "collection": "Social Commentary",
+  "description": "A small chest mark up front. The observation is on the back.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
   },
-  {
-    "slug": "stack-hoodie",
-    "title": "A Society of Hypocrites Hoodie | Alternate Layout",
-    "description": "White on navy. The stacked back graphic makes the statement, with Anti Social kept small at the chest.",
-    "status": "published",
-    "currency": "USD",
-    "price": 59.99,
-    "prices": {
-      "USD": 59.99,
-      "INR": 1399
-    },
-    "colorways": {
-      "Navy": {
-        "swatch": "#1B2A4A"
-      }
-    },
-    "specs": {
-      "default": {
-        "Fit": "Relaxed",
-        "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
-        "Print": "Printed to order on the front and back (direct to garment)."
-      }
-    },
-    "sort": 128,
-    "gelato_product_uid": "",
-    "variants": [],
-    "qikink": null,
-    "_hold": true,
-    "_profile": "H-5161",
-    "_size_guide": "SG-5161",
-    "_colours": [
-      "Navy"
-    ]
-  }
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “A Society of Hypocrites” across the back.",
+    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/a-society-of-hypocrites-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “A Society of Hypocrites” across the back.",
+    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/a-society-of-hypocrites--white-hoodie--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 109,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-a-society-of-hypocrites-black-hoodie",
+   "AS01-a-society-of-hypocrites-white-hoodie"
+  ]
+ },
+ {
+  "slug": "what-a-fcking-privilege-tee",
+  "title": "What a F*cking Privilege Tee",
+  "collection": "Social Commentary",
+  "description": "A pointed observation that does not need a speech.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “What a F*cking Privilege” across the back.",
+    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/what-a-fcking-privilege--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “What a F*cking Privilege” across the back.",
+    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/what-a-fcking-privilege--white-tee--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 110,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-what-a-fcking-privilege-black-tee",
+   "AS01-what-a-fcking-privilege-white-tee"
+  ]
+ },
+ {
+  "slug": "what-a-fcking-privilege-hoodie",
+  "title": "What a F*cking Privilege Hoodie",
+  "collection": "Social Commentary",
+  "description": "A pointed observation that does not need a speech.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “What a F*cking Privilege” across the back.",
+    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/what-a-fcking-privilege-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “What a F*cking Privilege” across the back.",
+    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/what-a-fcking-privilege--white-hoodie--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 111,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-what-a-fcking-privilege-black-hoodie",
+   "AS01-what-a-fcking-privilege-white-hoodie"
+  ]
+ },
+ {
+  "slug": "socially-acceptable-bullsht-tee",
+  "title": "Socially Acceptable Bullsh*t Tee",
+  "collection": "Social Commentary",
+  "description": "For the things everyone goes along with and nobody wants to say out loud.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Socially Acceptable Bullsh*t” across the back.",
+    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/socially-acceptable-bullsht--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Socially Acceptable Bullsh*t” across the back.",
+    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/socially-acceptable-bullsht--white-tee--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 112,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-socially-acceptable-bullsht-black-tee",
+   "AS01-socially-acceptable-bullsht-white-tee"
+  ]
+ },
+ {
+  "slug": "socially-acceptable-bullsht-hoodie",
+  "title": "Socially Acceptable Bullsh*t Hoodie",
+  "collection": "Social Commentary",
+  "description": "For the things everyone goes along with and nobody wants to say out loud.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Socially Acceptable Bullsh*t” across the back.",
+    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/socially-acceptable-bullsht-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Socially Acceptable Bullsh*t” across the back.",
+    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/socially-acceptable-bullsht--white-hoodie--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 113,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-socially-acceptable-bullsht-black-hoodie",
+   "AS01-socially-acceptable-bullsht-white-hoodie"
+  ]
+ },
+ {
+  "slug": "performative-as-fck-tee",
+  "title": "Performative as F*ck Tee",
+  "collection": "Social Commentary",
+  "description": "A back print for anyone who can spot the performance.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Performative as F*ck” across the back.",
+    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/performative-as-fck--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Performative as F*ck” across the back.",
+    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/performative-as-fck--white-tee--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 114,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-performative-as-fck-black-tee",
+   "AS01-performative-as-fck-white-tee"
+  ]
+ },
+ {
+  "slug": "performative-as-fck-hoodie",
+  "title": "Performative as F*ck Hoodie",
+  "collection": "Social Commentary",
+  "description": "A back print for anyone who can spot the performance.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Performative as F*ck” across the back.",
+    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/performative-as-fck-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Performative as F*ck” across the back.",
+    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/performative-as-fck--white-hoodie--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 115,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-performative-as-fck-black-hoodie",
+   "AS01-performative-as-fck-white-hoodie"
+  ]
+ },
+ {
+  "slug": "the-fcking-irony-tee",
+  "title": "The F*cking Irony Tee",
+  "collection": "Social Commentary",
+  "description": "The joke is better when you do not have to explain it.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “The F*cking Irony” across the back.",
+    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/the-fcking-irony--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “The F*cking Irony” across the back.",
+    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/the-fcking-irony--white-tee--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 116,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-the-fcking-irony-black-tee",
+   "AS01-the-fcking-irony-white-tee"
+  ]
+ },
+ {
+  "slug": "the-fcking-irony-hoodie",
+  "title": "The F*cking Irony Hoodie",
+  "collection": "Social Commentary",
+  "description": "The joke is better when you do not have to explain it.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “The F*cking Irony” across the back.",
+    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/the-fcking-irony-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “The F*cking Irony” across the back.",
+    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/the-fcking-irony--white-hoodie--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 117,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-the-fcking-irony-black-hoodie",
+   "AS01-the-fcking-irony-white-hoodie"
+  ]
+ },
+ {
+  "slug": "ignorance-must-be-fcking-lovely-tee",
+  "title": "Ignorance Must Be F*cking Lovely Tee",
+  "collection": "Social Commentary",
+  "description": "A dry line about the luxury of looking away.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Ignorance Must Be F*cking Lovely” across the back.",
+    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/ignorance-must-be-fcking-lovely--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Ignorance Must Be F*cking Lovely” across the back.",
+    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/ignorance-must-be-fcking-lovely--white-tee--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 118,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-ignorance-must-be-fcking-lovely-black-tee",
+   "AS01-ignorance-must-be-fcking-lovely-white-tee"
+  ]
+ },
+ {
+  "slug": "ignorance-must-be-fcking-lovely-hoodie",
+  "title": "Ignorance Must Be F*cking Lovely Hoodie",
+  "collection": "Social Commentary",
+  "description": "A dry line about the luxury of looking away.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Ignorance Must Be F*cking Lovely” across the back.",
+    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/ignorance-must-be-fcking-lovely-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Ignorance Must Be F*cking Lovely” across the back.",
+    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/ignorance-must-be-fcking-lovely--white-hoodie--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 119,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-ignorance-must-be-fcking-lovely-black-hoodie",
+   "AS01-ignorance-must-be-fcking-lovely-white-hoodie"
+  ]
+ },
+ {
+  "slug": "everybodys-offended-tee",
+  "title": "Everybody’s Offended Tee",
+  "collection": "Social Commentary",
+  "description": "A tidy chest mark for a much messier conversation.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Everybody’s Offended” across the back.",
+    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/everybodys-offended--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Everybody’s Offended” across the back.",
+    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/everybodys-offended--white-tee--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 120,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-everybodys-offended-black-tee",
+   "AS01-everybodys-offended-white-tee"
+  ]
+ },
+ {
+  "slug": "everybodys-offended-hoodie",
+  "title": "Everybody’s Offended Hoodie",
+  "collection": "Social Commentary",
+  "description": "A tidy chest mark for a much messier conversation.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Everybody’s Offended” across the back.",
+    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/everybodys-offended-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Everybody’s Offended” across the back.",
+    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/everybodys-offended--white-hoodie--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 121,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-everybodys-offended-black-hoodie",
+   "AS01-everybodys-offended-white-hoodie"
+  ]
+ },
+ {
+  "slug": "i-disagree-lets-talk-tee",
+  "title": "I Disagree, Let’s Talk Tee",
+  "collection": "Social Commentary",
+  "description": "A back print that starts the conversation, not one that shuts it down.",
+  "status": "published",
+  "currency": "USD",
+  "price": 39.99,
+  "prices": {
+   "USD": 39.99,
+   "INR": 569
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “I Disagree, Let’s Talk” across the back.",
+    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--black-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/i-disagree-lets-talk--black-tee--back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “I Disagree, Let’s Talk” across the back.",
+    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-tee--front.png",
+     "back": "04 Print artwork/03 Social Commentary/i-disagree-lets-talk--white-tee--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Oversized",
+    "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, iron cool on the reverse, away from the artwork.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 122,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "tee",
+  "skus": [
+   "AS01-i-disagree-lets-talk-black-tee",
+   "AS01-i-disagree-lets-talk-white-tee"
+  ]
+ },
+ {
+  "slug": "i-disagree-lets-talk-hoodie",
+  "title": "I Disagree, Let’s Talk Hoodie",
+  "collection": "Social Commentary",
+  "description": "A back print that starts the conversation, not one that shuts it down.",
+  "status": "published",
+  "currency": "USD",
+  "price": 59.99,
+  "prices": {
+   "USD": 59.99,
+   "INR": 1399
+  },
+  "colorways": {
+   "Black": {
+    "swatch": "#141414",
+    "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “I Disagree, Let’s Talk” across the back.",
+    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/social-commentary-black-hoodie-front.png",
+     "back": "04 Print artwork/03 Social Commentary/i-disagree-lets-talk-black-hoodie-back.png"
+    }
+   },
+   "White": {
+    "swatch": "#F4F4F2",
+    "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “I Disagree, Let’s Talk” across the back.",
+    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "gallery": [
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
+    ],
+    "print_files": {
+     "front": "04 Print artwork/03 Social Commentary/antisocial--white-hoodie--front.png",
+     "back": "04 Print artwork/03 Social Commentary/i-disagree-lets-talk--white-hoodie--back.png"
+    }
+   }
+  },
+  "specs": {
+   "default": {
+    "Fit": "Relaxed",
+    "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Machine wash cold with similar colours, inside out. Line dry in shade. Do not bleach, tumble dry, dry clean or iron the printed garment.",
+    "Print": "Printed to order on the front and back (direct to garment)."
+   }
+  },
+  "sort": 123,
+  "variants": [
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
+    "color": "Black",
+    "size": "2XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "S"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "M"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "L"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "XL"
+   },
+   {
+    "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
+    "color": "White",
+    "size": "2XL"
+   }
+  ],
+  "garment": "hoodie",
+  "skus": [
+   "AS01-i-disagree-lets-talk-black-hoodie",
+   "AS01-i-disagree-lets-talk-white-hoodie"
+  ]
+ }
 ];
 
-// What makes each product buyable: Gelato size variants + product id, and the
-// Qikink (India) config. Empty variants = on blank-hold.
-const BUYABLE = [
-  {
-    "slug": "members-club-tee",
-    "garment": "tee",
-    "available_colours": [
-      "Black",
-      "White"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk",
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "members-club-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "Black",
-      "Ecru"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_ecru_gpr_4-4_as-colour_5161",
-        "color": "Ecru",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_ecru_gpr_4-4_as-colour_5161",
-        "color": "Ecru",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_ecru_gpr_4-4_as-colour_5161",
-        "color": "Ecru",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_ecru_gpr_4-4_as-colour_5161",
-        "color": "Ecru",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_ecru_gpr_4-4_as-colour_5161",
-        "color": "Ecru",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "unorthodox-tee",
-    "garment": "tee",
-    "available_colours": [
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "unorthodox-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "unfiltered-tee",
-    "garment": "tee",
-    "available_colours": [
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "unfiltered-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "unedited-tee",
-    "garment": "tee",
-    "available_colours": [
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "unedited-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "outline-tee",
-    "garment": "tee",
-    "available_colours": [
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-4_sols_03996",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "a-society-of-hypocrites-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "a-society-of-hypocrites-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "what-a-fucking-privilege-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "what-a-fucking-privilege-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "socially-acceptable-bullshit-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "socially-acceptable-bullshit-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "performative-as-fuck-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "performative-as-fuck-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "the-fucking-irony-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "the-fucking-irony-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "ignorance-must-be-fucking-lovely-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "ignorance-must-be-fucking-lovely-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "everybodys-offended-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "everybodys-offended-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "i-disagree-lets-talk-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "i-disagree-lets-talk-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "antisocial-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White",
-      "Navy"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_2xl_gco_french-navy_gpr_4-4_stanley-stella_sttu959",
-        "color": "Navy",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "antisocial-hoodie",
-    "garment": "hoodie",
-    "available_colours": [
-      "White",
-      "Black"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_white_gpr_4-4_as-colour_5161",
-        "color": "White",
-        "size": "2XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-4_as-colour_5161",
-        "color": "Black",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_white_gpr_4-4_as-colour_5161",
-    "qikink": {
-      "sku_template": "UHd-{color}-{size}",
-      "color_codes": {
-        "White": "Wh",
-        "Black": "Bk"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 10,
-          "height": 13.33
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "stack-tee",
-    "garment": "tee",
-    "available_colours": [
-      "White"
-    ],
-    "variants": [
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "S"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "M"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "L"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "XL"
-      },
-      {
-        "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_white_gpr_4-4_sols_03996",
-        "color": "White",
-        "size": "2XL"
-      }
-    ],
-    "gelato_product_uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_white_gpr_4-4_sols_03996",
-    "qikink": {
-      "sku_template": "MRnHs-{color}-{size}",
-      "color_codes": {
-        "White": "Wh"
-      },
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL"
-      ],
-      "size_codes": {
-        "2XL": "XXL"
-      },
-      "print_type_id": 1,
-      "designs": {
-        "fr": {
-          "width": 11.25,
-          "height": 15
-        },
-        "bk": {
-          "width": 11.25,
-          "height": 15
-        }
-      }
-    }
-  },
-  {
-    "slug": "stack-hoodie",
-    "garment": "hoodie",
-    "available_colours": [],
-    "variants": [],
-    "gelato_product_uid": "",
-    "qikink": null
-  }
-];
+function qikinkFor(p) {
+  const base = QIKINK[p.garment];
+  if (!base.sku_template) return null;
+  const color_codes = Object.fromEntries(Object.keys(p.colorways).filter((c) => QIKINK_COLOUR_CODES[c]).map((c) => [c, QIKINK_COLOUR_CODES[c]]));
+  if (!Object.keys(color_codes).length) return null;
+  return { sku_template: base.sku_template, color_codes, sizes: ['S', 'M', 'L', 'XL', '2XL'], size_codes: { '2XL': 'XXL' }, print_type_id: 1, designs: base.designs };
+}
 
-function payload(p) {
-  const { _hold, _profile, _size_guide, _colours, ...fields } = p;
-  // Blank-hold items stay page-only (no sizes, not buyable) until the client
-  // confirms the blank: Outline is a pocket tee, Stack has no confirmed blank.
-  const b = _hold ? null : BUYABLE.find((d) => d.slug === p.slug);
-  if (b && b.variants.length) {
-    fields.variants = b.variants;
-    fields.gelato_product_uid = b.gelato_product_uid;
-    fields.qikink = b.qikink;
+async function payload(p) {
+  const colorways = {};
+  for (const [colour, cw] of Object.entries(p.colorways)) {
+    const name = `${p.title} ${colour}`;
+    const photo = DRY ? cw.photo : await upload(cw.photo, `Photo: ${name} front`);
+    const gallery = [];
+    const views = ['back', 'chest detail', 'fabric detail', p.garment === 'hoodie' ? 'hood detail' : 'neckline detail'];
+    for (const [i, g] of cw.gallery.entries()) gallery.push(DRY ? g : await upload(g, `Photo: ${name} ${views[i] || i + 2}`));
+    const print_files = {};
+    for (const [placement, rel] of Object.entries(cw.print_files)) {
+      print_files[placement] = DRY ? rel : `${SITE}/api/assets/${await upload(rel, `Print file: ${basename(rel)}`)}`;
+    }
+    colorways[colour] = { swatch: cw.swatch, note: cw.note, photo, gallery, print_files };
   }
-  return fields;
+  const first = Object.values(colorways)[0];
+  return {
+    title: p.title,
+    slug: p.slug,
+    description: p.description,
+    status: p.status,
+    currency: p.currency,
+    price: p.price,
+    prices: p.prices,
+    colorways,
+    specs: p.specs,
+    sort: p.sort,
+    photo: first.photo,
+    gallery: first.gallery,
+    mockup: null,
+    print_files: first.print_files,
+    print_file_url: null,
+    variants: p.variants,
+    gelato_product_uid: p.variants[0].uid,
+    qikink: qikinkFor(p),
+  };
 }
 
 async function run() {
-  const sellable = PRODUCTS.filter((p) => payload(p).variants.length).length;
-  console.log(`Directus: ${URL}`);
-  console.log(`${PRODUCTS.length} Drop 001 products: ${sellable} buyable, ${PRODUCTS.length - sellable} on blank-hold`);
+  console.log(`Directus: ${URL}\nSite (print files): ${SITE}\nHandover: ${HANDOVER}`);
+  // Every referenced file must be present before anything is written.
+  const missing = [];
+  for (const p of PRODUCTS) for (const cw of Object.values(p.colorways)) {
+    for (const rel of [cw.photo, ...cw.gallery, ...Object.values(cw.print_files)]) if (!existsSync(join(HANDOVER, rel))) missing.push(rel);
+  }
+  if (missing.length) {
+    console.error(`\n${missing.length} file(s) missing from the handover folder, nothing written:\n  ${missing.slice(0, 20).join('\n  ')}`);
+    process.exit(1);
+  }
+  const india = PRODUCTS.filter((p) => qikinkFor(p)).length;
+  console.log(`${PRODUCTS.length} products, ${PRODUCTS.reduce((n, p) => n + Object.keys(p.colorways).length, 0)} colour variants; India (Qikink): ${india ? `${india} products` : 'off until the oversized Qikink SKU codes are filled in'}`);
   if (DRY) console.log('--- DRY RUN: nothing will be written ---');
   console.log('');
-  let created = 0, updated = 0, failed = 0;
+
+  let created = 0, updated = 0, failed = 0, retired = 0;
   for (const p of PRODUCTS) {
-    const f = payload(p);
-    const info = f.variants.length
-      ? `${f.variants.length} sizes [${Object.keys(f.colorways || {}).join(', ')}], USD ${f.prices.USD} / INR ${f.prices.INR}`
-      : 'blank-hold: page only, not buyable';
+    const colours = Object.keys(p.colorways).join(', ');
+    const info = `[${colours}] ${p.variants.length} sizes, USD ${p.prices.USD} / INR ${p.prices.INR}`;
     try {
-      const id = await findBySlug(p.slug);
-      if (DRY) { console.log(`${id ? 'would update' : 'would create'}: ${p.slug} - ${info}`); continue; }
-      if (id) { await api(`/items/shop_products/${id}`, { method: 'PATCH', body: JSON.stringify(f) }); updated++; console.log(`updated: ${p.slug} - ${info}`); }
-      else { await api('/items/shop_products', { method: 'POST', body: JSON.stringify(f) }); created++; console.log(`created: ${p.slug} - ${info}`); }
+      const row = await findBySlug(p.slug);
+      if (DRY) { console.log(`${row ? 'would update' : 'would create'}: ${p.slug} ${info}`); continue; }
+      const body = JSON.stringify(await payload(p));
+      if (row) { await api(`/items/shop_products/${row.id}`, { method: 'PATCH', body }); updated++; console.log(`updated: ${p.slug} ${info}`); }
+      else { await api('/items/shop_products', { method: 'POST', body }); created++; console.log(`created: ${p.slug} ${info}`); }
     } catch (e) {
       failed++;
       console.error(`FAILED ${p.slug}: ${e.message}`);
     }
   }
-  if (!DRY) console.log(`\nDone. created ${created}, updated ${updated}, failed ${failed}.`);
+  for (const slug of RETIRED_SLUGS) {
+    try {
+      const row = await findBySlug(slug);
+      if (!row || row.status === 'draft') continue;
+      if (DRY) { console.log(`would set to draft (no longer in Drop 001): ${slug}`); continue; }
+      await api(`/items/shop_products/${row.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'draft' }) });
+      retired++;
+      console.log(`set to draft (no longer in Drop 001): ${slug}`);
+    } catch (e) {
+      failed++;
+      console.error(`FAILED retiring ${slug}: ${e.message}`);
+    }
+  }
+  if (!DRY) console.log(`\nDone. created ${created}, updated ${updated}, set to draft ${retired}, failed ${failed}. Files: ${fresh} uploaded, ${reused} reused.`);
   console.log('Keep NEXT_PUBLIC_SHOP_OPEN=false until launch.');
   if (failed) process.exit(1);
 }
