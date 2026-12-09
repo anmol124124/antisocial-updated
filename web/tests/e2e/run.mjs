@@ -197,7 +197,7 @@ const START_PAGES = [
   '/chapters', '/chapters/start', '/chapters/organise', '/chapters/become-a-leader', '/chapters/what-happens',
   '/chapters/how-to-start', '/chapters/discover-talent', '/chapters/how-to-organise',
   '/chapters/apply/speak', '/chapters/apply/local-team', '/chapters/apply/partner',
-  '/events', '/shop', '/cart', '/checkout', '/terms', '/privacy', '/payment/complete', '/blogs',
+  '/events', '/shop', '/shop/all', '/shop/all?collection=originals&type=tee', '/cart', '/checkout', '/terms', '/privacy', '/payment/complete', '/blogs',
 ];
 
 async function crawl() {
@@ -336,9 +336,13 @@ async function runChecks(mode, cms) {
     expect(home.includes('id="intro"') && home.includes('Skip intro') && home.includes('ast-intro-seen'), 'the first-visit intro is missing');
     expect(!html('/about').includes('id="intro"'), 'the intro belongs to the home page only');
 
-    // Hero: no photograph, the four lines (typed in turn; all of them for screen readers), Listen Now and Start a Chapter (to /chapters).
+    // Hero (Home Hero brief, Dec 2026): the still headline without full stops, the four statements typed in turn
+    // (all of them for screen readers), no photograph, Listen Now and Start a Chapter (to /chapters).
     const hero = sectionOf(0);
-    expect(/They called\s+us\s+AntiSocial\.\s+We decided to\s+talk\./.test(textOf(hero)) && textOf(hero).includes('Not anti-society. Anti-silence.'), 'the hero lines are missing');
+    expect(/They called\s+us\s+AntiSocial\s+We decided to\s+talk/.test(textOf(hero)) && !/AntiSocial\.|talk\./.test(textOf(hero)), 'the hero headline is missing or has full stops');
+    for (const s of ['Not anti-society · Anti-silence', 'Not anti-people · Anti-conformity', 'Not anti-opinions · Anti-censorship', 'Not anti-debate · Anti-division']) {
+      expect(textOf(hero).includes(s), `the hero statement “${s}” is missing`);
+    }
     expect(!/<img\b/.test(hero), 'the hero should have no photograph');
     expect(/href="\/episodes"[^>]*>[\s\S]*?Listen Now/.test(hero) && /href="\/chapters"[^>]*>Start a Chapter/.test(hero), 'hero buttons: Listen Now to /episodes, Start a Chapter to /chapters');
     expect(!textOf(hero).includes('Join the Community'), 'the hero still offers Join the Community');
@@ -673,8 +677,22 @@ async function runChecks(mode, cms) {
   });
 
   if (open) {
+    await check('shop landing (Merch Changes brief): banner, collections, product types, then all products', () => {
+      const landing = text('/shop');
+      for (const s of ['Wear the', 'Statement streetwear for those who think differently', 'Shop the Collection', 'Shop by Collection', 'Shop by Product', 'View All Products']) {
+        expect(landing.toLowerCase().includes(s.toLowerCase()), `the shop page is missing “${s}”`);
+      }
+      expect(landing.indexOf('Shop by Collection') < landing.indexOf('Shop by Product'), 'Shop by Collection should come before Shop by Product');
+      // Every fixture product is an Original (no collection) and a tee.
+      expect(html('/shop').includes('href="/shop/all?collection=originals"') && html('/shop').includes('href="/shop/all?type=tee"'), 'collection and product tiles should link to the filtered list');
+      const all = text('/shop/all?collection=originals&type=tee');
+      expect(all.includes('Not Anti-Opinion Tee') && all.includes('India Only Tee'), 'filtering by collection and type lost products');
+      // The cards show the picture, name, price and colours only: no description.
+      expect(!text('/shop/all').includes('Oversized tee.'), 'the shop card should not show the description');
+    });
+
     await check('shop open: prices, sizes and Add to Cart; cart and checkout pages', () => {
-      const shop = text('/shop');
+      const shop = text('/shop/all');
       expect(shop.includes('Not Anti-Opinion Tee') && shop.includes('India Only Tee'), 'products missing');
       expect(!shop.includes('Retired Tee'), 'a draft product is listed');
       expect(shop.includes('₹3,999'), 'no INR price before the market is known');
@@ -701,7 +719,7 @@ async function runChecks(mode, cms) {
       // More photos come after the main photo and mockup.
       const galleryAt = page.indexOf(FILES.galleryPhoto);
       expect(galleryAt > page.indexOf(FILES.mockup, photoAt), 'the extra photos should follow the main pictures');
-      expect(html('/shop').includes(FILES.photo), 'the shop grid should show the model photo');
+      expect(html('/shop/all').includes(FILES.photo), 'the shop grid should show the model photo');
       expect(!html('/shop/india-only').includes(FILES.photo), 'a product without a photo shows only its mockup');
       // The page opens in the India market: Qikink makes size S only, so M is off.
       expect(/<button[^>]*disabled=""[^>]*>M<\/button>/.test(page), 'size M should be off in India (Qikink makes S only)');
@@ -709,7 +727,7 @@ async function runChecks(mode, cms) {
       expect(/noindex/.test(html('/payment/complete')), 'the payment return page should not be indexed');
       // Colours: the teal pictures come with the page, and the shop card shows every colour sold somewhere.
       expect(page.includes(FILES.tealMockup), 'the teal pictures are not on the product page');
-      expect(html('/shop').includes('aria-label="Colours: Deep Black, Teal, Sand"'), 'colour swatches missing on the shop card');
+      expect(html('/shop/all').includes('aria-label="Colours: Deep Black, Teal, Sand"'), 'colour swatches missing on the shop card');
       expect(pages.get('/cart')?.status === 200 && pages.get('/checkout')?.status === 200, 'cart or checkout not served');
     });
   } else {

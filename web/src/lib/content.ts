@@ -251,6 +251,12 @@ export type ShopProduct = {
   specs?: Specs | null;
   status: string;
   sort: number | null;
+  /** Shop collection (members-club, unscripted-edit, social-commentary, originals). Empty = The Originals. */
+  collection?: string | null;
+  /** Shop by Product category (tee, hoodie, cap, tote). Empty = from the title. */
+  product_type?: string | null;
+  /** Shown under Featured Products on the shop page. */
+  featured?: boolean | null;
 };
 
 /**
@@ -540,7 +546,7 @@ export async function getShopProducts(): Promise<ShopProduct[]> {
     // have the newer `variants` field yet.
     fields: '*',
     sort: 'sort,id',
-    limit: 60,
+    limit: 200,
   });
 }
 

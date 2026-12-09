@@ -15,7 +15,11 @@ One script does the whole job: `cms/scripts/setup-drop-001.mjs` on branch
   - 9 Social Commentary designs, Tee + Hoodie, each in Black and White
 - Titles, descriptions, per-colour details and specs from the Master Product
   Catalogue (asterisk spelling, e.g. "What a F\*cking Privilege").
-- **220 product images** (5 per colour: front, back, chest, fabric, neck/hood).
+- **220 product images** (5 per colour), back view first: back, front, chest,
+  fabric, neck/hood. The back carries the statement artwork, so it leads in
+  the shop grid.
+- **Collection and product type** on each product (Members Club, The
+  Unscripted Edit, Social Commentary; tee or hoodie).
 - **Front + back print files** per colour, linked for Gelato and Qikink.
 - **Gelato** sizes S–2XL → US / CA / UK / UAE (USD). **Qikink** → India (INR).
 - Earlier Drop 001 pages no longer in the assortment are set to **draft**:
@@ -32,6 +36,15 @@ One script does the whole job: `cms/scripts/setup-drop-001.mjs` on branch
 
 The catalogue's AED figures are the client's earlier recommendation; their note
 says Stripe prices were not changed.
+
+## Before running it (once)
+
+The shop's new layout (Merch Changes brief, Dec 2026) adds three product fields:
+`collection`, `product_type` and `featured`. Deploy the code from
+`feature/shop-collections-hero`, then run the CMS provision script
+(`cms/scripts/provision.mjs`; it only adds, never deletes) so they exist before
+this script fills them. Products without a collection (the 26 older items)
+are The Originals automatically.
 
 ## Running it
 

@@ -10192,7 +10192,7 @@
         "group": null,
         "hidden": false,
         "interface": "tags",
-        "note": "The headline at the top of the home page. The first two lines are shown together as the statement; the rest is typed out underneath. Press Enter after each line.",
+        "note": "The top of the home page. The first two lines are the headline (shown still). Every line after them is a statement typed out underneath in turn, written as: first half · second half (e.g. Not anti-society · Anti-silence). The first half is white, the second red. Press Enter after each line.",
         "options": {
           "alphabetize": false
         },
@@ -14545,6 +14545,176 @@
         "max_length": null,
         "numeric_precision": 32,
         "numeric_scale": 0,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "shop_products",
+      "field": "collection",
+      "type": "string",
+      "meta": {
+        "collection": "shop_products",
+        "conditions": null,
+        "display": null,
+        "display_options": null,
+        "field": "collection",
+        "group": null,
+        "hidden": false,
+        "interface": "select-dropdown",
+        "note": "Shop collection. Empty = The Originals.",
+        "options": {
+          "choices": [
+            {
+              "text": "Members Club",
+              "value": "members-club"
+            },
+            {
+              "text": "The Unscripted Edit",
+              "value": "unscripted-edit"
+            },
+            {
+              "text": "Social Commentary",
+              "value": "social-commentary"
+            },
+            {
+              "text": "The Originals",
+              "value": "originals"
+            }
+          ]
+        },
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 19,
+        "special": null,
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "collection",
+        "table": "shop_products",
+        "data_type": "character varying",
+        "default_value": null,
+        "max_length": 255,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "shop_products",
+      "field": "product_type",
+      "type": "string",
+      "meta": {
+        "collection": "shop_products",
+        "conditions": null,
+        "display": null,
+        "display_options": null,
+        "field": "product_type",
+        "group": null,
+        "hidden": false,
+        "interface": "select-dropdown",
+        "note": "Shop by Product category. Empty = worked out from the title (Tee, Hoodie, Cap, Tote Bag).",
+        "options": {
+          "choices": [
+            {
+              "text": "T-Shirt",
+              "value": "tee"
+            },
+            {
+              "text": "Hoodie",
+              "value": "hoodie"
+            },
+            {
+              "text": "Cap",
+              "value": "cap"
+            },
+            {
+              "text": "Tote Bag",
+              "value": "tote"
+            }
+          ]
+        },
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 20,
+        "special": null,
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "product_type",
+        "table": "shop_products",
+        "data_type": "character varying",
+        "default_value": null,
+        "max_length": 255,
+        "numeric_precision": null,
+        "numeric_scale": null,
+        "is_nullable": true,
+        "is_unique": false,
+        "is_indexed": false,
+        "is_primary_key": false,
+        "is_generated": false,
+        "generation_expression": null,
+        "has_auto_increment": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null
+      }
+    },
+    {
+      "collection": "shop_products",
+      "field": "featured",
+      "type": "boolean",
+      "meta": {
+        "collection": "shop_products",
+        "conditions": null,
+        "display": null,
+        "display_options": null,
+        "field": "featured",
+        "group": null,
+        "hidden": false,
+        "interface": "boolean",
+        "note": "Show in Featured Products on the shop page.",
+        "options": null,
+        "readonly": false,
+        "required": false,
+        "searchable": true,
+        "sort": 21,
+        "special": null,
+        "translations": null,
+        "validation": null,
+        "validation_message": null,
+        "width": "half"
+      },
+      "schema": {
+        "name": "featured",
+        "table": "shop_products",
+        "data_type": "boolean",
+        "default_value": false,
+        "max_length": null,
+        "numeric_precision": null,
+        "numeric_scale": null,
         "is_nullable": true,
         "is_unique": false,
         "is_indexed": false,

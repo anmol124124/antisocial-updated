@@ -5,8 +5,9 @@
  * the single source for the live assortment: 44 colour variants on 24 product pages.
  *
  * For each product it creates (or updates) the page with its title, description,
- * colours, per-colour details, specs and prices (USD + INR), uploads the five
- * gallery images and the front/back print files of every colour, and adds what
+ * collection, product type, colours, per-colour details, specs and prices
+ * (USD + INR), uploads the five gallery images (back view first) and the
+ * front/back print files of every colour, and adds what
  * makes it buyable:
  *   - size variants + Gelato product ids   -> US / CA / UK / UAE
  *   - Qikink config                         -> India (see QIKINK below)
@@ -109,7 +110,8 @@ const PRODUCTS = [
  {
   "slug": "members-club-tee",
   "title": "Members Club Tee",
-  "collection": "Members Club",
+  "collection": "members-club",
+  "product_type": "tee",
   "description": "A small club mark in black on white. On the back, the stacked Members Club lettering makes the introduction for you.",
   "status": "published",
   "currency": "USD",
@@ -122,9 +124,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small stacked Members Club mark at the wearer’s left chest. Large stacked Members Club lettering on the back.",
-    "photo": "01 Members Club/Members Club/members-club-white-tee__01-front__AI-REVIEW.jpg",
+    "photo": "01 Members Club/Members Club/members-club-white-tee__02-back__AI-REVIEW.jpg",
     "gallery": [
-     "01 Members Club/Members Club/members-club-white-tee__02-back__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-white-tee__01-front__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-white-tee__03-chest-detail__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-white-tee__04-fabric-detail__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-white-tee__05-neckline-detail__AI-REVIEW.jpg"
@@ -137,9 +139,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with cream artwork. Small stacked Members Club mark at the wearer’s left chest. Large stacked Members Club lettering on the back.",
-    "photo": "01 Members Club/Members Club/members-club-black-tee__01-front__AI-REVIEW.jpg",
+    "photo": "01 Members Club/Members Club/members-club-black-tee__02-back__AI-REVIEW.jpg",
     "gallery": [
-     "01 Members Club/Members Club/members-club-black-tee__02-back__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-black-tee__01-front__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-black-tee__03-chest-detail__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-black-tee__04-fabric-detail__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-black-tee__05-neckline-detail__AI-REVIEW.jpg"
@@ -219,7 +221,8 @@ const PRODUCTS = [
  {
   "slug": "members-club-hoodie",
   "title": "Members Club Hoodie",
-  "collection": "Members Club",
+  "collection": "members-club",
+  "product_type": "hoodie",
   "description": "Ecru keeps the front easy to wear. The black Members Club stack takes up the back, where the eye goes as soon as you turn.",
   "status": "published",
   "currency": "USD",
@@ -232,9 +235,9 @@ const PRODUCTS = [
    "Ecru": {
     "swatch": "#D9CEB8",
     "note": "Ecru with black artwork. Small stacked Members Club mark at the wearer’s left chest. Large stacked Members Club lettering on the back.",
-    "photo": "01 Members Club/Members Club/members-club-ecru-hoodie__01-front__AI-REVIEW.jpg",
+    "photo": "01 Members Club/Members Club/members-club-ecru-hoodie__02-back__AI-REVIEW.jpg",
     "gallery": [
-     "01 Members Club/Members Club/members-club-ecru-hoodie__02-back__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-ecru-hoodie__01-front__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-ecru-hoodie__03-chest-detail__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-ecru-hoodie__04-fabric-detail__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-ecru-hoodie__05-hood-detail__AI-REVIEW.jpg"
@@ -247,9 +250,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with cream artwork. Small stacked Members Club mark at the wearer’s left chest. Large stacked Members Club lettering on the back.",
-    "photo": "01 Members Club/Members Club/members-club-black-hoodie__01-front__AI-REVIEW.jpg",
+    "photo": "01 Members Club/Members Club/members-club-black-hoodie__02-back__AI-REVIEW.jpg",
     "gallery": [
-     "01 Members Club/Members Club/members-club-black-hoodie__02-back__AI-REVIEW.jpg",
+     "01 Members Club/Members Club/members-club-black-hoodie__01-front__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-black-hoodie__03-chest-detail__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-black-hoodie__04-fabric-detail__AI-REVIEW.jpg",
      "01 Members Club/Members Club/members-club-black-hoodie__05-hood-detail__AI-REVIEW.jpg"
@@ -329,7 +332,8 @@ const PRODUCTS = [
  {
   "slug": "unorthodox-tee",
   "title": "Unorthodox Tee",
-  "collection": "The Unscripted Edit",
+  "collection": "unscripted-edit",
+  "product_type": "tee",
   "description": "A narrow UNORTHODOX chest mark barely breaks the black. Turn around and the same word takes over in condensed capitals.",
   "status": "published",
   "currency": "USD",
@@ -342,9 +346,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small UNORTHODOX mark with Anti Social at the wearer’s left chest. Condensed UNORTHODOX statement with Anti Social beneath on the back.",
-    "photo": "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--01-front-model--AI-REVIEW.jpg",
+    "photo": "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--02-back-model--AI-REVIEW.jpg",
     "gallery": [
-     "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--02-back-model--AI-REVIEW.jpg",
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--01-front-model--AI-REVIEW.jpg",
      "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--03-chest-artwork--AI-CROP-REVIEW.jpg",
      "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--04-fabric-detail--AI-CROP-REVIEW.jpg",
      "02 The Unscripted Edit/Unorthodox/unorthodox-black-tee--05-neckline-detail--AI-CROP-REVIEW.jpg"
@@ -398,7 +402,8 @@ const PRODUCTS = [
  {
   "slug": "unorthodox-hoodie",
   "title": "Unorthodox Hoodie",
-  "collection": "The Unscripted Edit",
+  "collection": "unscripted-edit",
+  "product_type": "hoodie",
   "description": "A layer for doing things your own way. UNORTHODOX runs across the black back, with Anti Social set neatly underneath.",
   "status": "published",
   "currency": "USD",
@@ -411,9 +416,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small UNORTHODOX mark with Anti Social at the wearer’s left chest. Condensed UNORTHODOX statement with Anti Social beneath on the back.",
-    "photo": "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--01-front-model--AI-REVIEW.jpg",
+    "photo": "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--02-back-model--AI-REVIEW.jpg",
     "gallery": [
-     "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--02-back-model--AI-REVIEW.jpg",
+     "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--01-front-model--AI-REVIEW.jpg",
      "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--03-chest-artwork--AI-CROP-REVIEW.jpg",
      "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--04-fabric-detail--AI-CROP-REVIEW.jpg",
      "02 The Unscripted Edit/Unorthodox/unorthodox-black-hoodie--05-hood-detail--AI-CROP-REVIEW.jpg"
@@ -467,7 +472,8 @@ const PRODUCTS = [
  {
   "slug": "unfiltered-tee",
   "title": "Unfiltered Tee",
-  "collection": "The Unscripted Edit",
+  "collection": "unscripted-edit",
+  "product_type": "tee",
   "description": "Black and white, with nothing softened. A small UNFILTERED mark sits up front, then gets the full line across the back.",
   "status": "published",
   "currency": "USD",
@@ -480,9 +486,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small UNFILTERED mark with Anti Social at the wearer’s left chest. Condensed UNFILTERED statement with Anti Social beneath on the back.",
-    "photo": "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--01-front-model--AI-REVIEW.jpg",
+    "photo": "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--02-back-model--AI-REVIEW.jpg",
     "gallery": [
-     "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--02-back-model--AI-REVIEW.jpg",
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--01-front-model--AI-REVIEW.jpg",
      "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--03-chest-artwork--AI-CROP-REVIEW.jpg",
      "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--04-fabric-detail--AI-CROP-REVIEW.jpg",
      "02 The Unscripted Edit/Unfiltered/unfiltered-black-tee--05-neckline-detail--AI-CROP-REVIEW.jpg"
@@ -536,7 +542,8 @@ const PRODUCTS = [
  {
   "slug": "unfiltered-hoodie",
   "title": "Unfiltered Hoodie",
-  "collection": "The Unscripted Edit",
+  "collection": "unscripted-edit",
+  "product_type": "hoodie",
   "description": "UNFILTERED belongs on the back of a hoodie you can pull on without thinking. A smaller white mark stays at the chest.",
   "status": "published",
   "currency": "USD",
@@ -549,9 +556,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small UNFILTERED mark with Anti Social at the wearer’s left chest. Condensed UNFILTERED statement with Anti Social beneath on the back.",
-    "photo": "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--01-front-model--AI-REVIEW.jpg",
+    "photo": "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--02-back-model--AI-REVIEW.jpg",
     "gallery": [
-     "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--02-back-model--AI-REVIEW.jpg",
+     "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--01-front-model--AI-REVIEW.jpg",
      "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--03-chest-artwork--AI-CROP-REVIEW.jpg",
      "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--04-fabric-detail--AI-CROP-REVIEW.jpg",
      "02 The Unscripted Edit/Unfiltered/unfiltered-black-hoodie--05-hood-detail--AI-CROP-REVIEW.jpg"
@@ -605,7 +612,8 @@ const PRODUCTS = [
  {
   "slug": "antisocial-tee",
   "title": "Antisocial Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "The quietest statement in the collection is one word.",
   "status": "published",
   "currency": "USD",
@@ -618,9 +626,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Antisocial” across the back.",
-    "photo": "03 Social Commentary/Antisocial/antisocial--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Antisocial/antisocial--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Antisocial/antisocial--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -633,9 +641,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Antisocial” across the back.",
-    "photo": "03 Social Commentary/Antisocial/antisocial--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Antisocial/antisocial--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Antisocial/antisocial--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -715,7 +723,8 @@ const PRODUCTS = [
  {
   "slug": "antisocial-hoodie",
   "title": "Antisocial Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "The quietest statement in the collection is one word.",
   "status": "published",
   "currency": "USD",
@@ -728,9 +737,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Antisocial” across the back.",
-    "photo": "03 Social Commentary/Antisocial/antisocial--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Antisocial/antisocial--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Antisocial/antisocial--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -743,9 +752,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Antisocial” across the back.",
-    "photo": "03 Social Commentary/Antisocial/antisocial--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Antisocial/antisocial--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Antisocial/antisocial--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Antisocial/antisocial--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Antisocial/antisocial--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -825,7 +834,8 @@ const PRODUCTS = [
  {
   "slug": "a-society-of-hypocrites-tee",
   "title": "A Society of Hypocrites Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "A small chest mark up front. The observation is on the back.",
   "status": "published",
   "currency": "USD",
@@ -838,9 +848,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “A Society of Hypocrites” across the back.",
-    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -853,9 +863,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “A Society of Hypocrites” across the back.",
-    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -935,7 +945,8 @@ const PRODUCTS = [
  {
   "slug": "a-society-of-hypocrites-hoodie",
   "title": "A Society of Hypocrites Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "A small chest mark up front. The observation is on the back.",
   "status": "published",
   "currency": "USD",
@@ -948,9 +959,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “A Society of Hypocrites” across the back.",
-    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -963,9 +974,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “A Society of Hypocrites” across the back.",
-    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/A Society of Hypocrites/a-society-of-hypocrites--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1045,7 +1056,8 @@ const PRODUCTS = [
  {
   "slug": "what-a-fcking-privilege-tee",
   "title": "What a F*cking Privilege Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "A pointed observation that does not need a speech.",
   "status": "published",
   "currency": "USD",
@@ -1058,9 +1070,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “What a F*cking Privilege” across the back.",
-    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1073,9 +1085,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “What a F*cking Privilege” across the back.",
-    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1155,7 +1167,8 @@ const PRODUCTS = [
  {
   "slug": "what-a-fcking-privilege-hoodie",
   "title": "What a F*cking Privilege Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "A pointed observation that does not need a speech.",
   "status": "published",
   "currency": "USD",
@@ -1168,9 +1181,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “What a F*cking Privilege” across the back.",
-    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1183,9 +1196,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “What a F*cking Privilege” across the back.",
-    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/What a F_cking Privilege/what-a-fcking-privilege--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1265,7 +1278,8 @@ const PRODUCTS = [
  {
   "slug": "socially-acceptable-bullsht-tee",
   "title": "Socially Acceptable Bullsh*t Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "For the things everyone goes along with and nobody wants to say out loud.",
   "status": "published",
   "currency": "USD",
@@ -1278,9 +1292,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Socially Acceptable Bullsh*t” across the back.",
-    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1293,9 +1307,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Socially Acceptable Bullsh*t” across the back.",
-    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1375,7 +1389,8 @@ const PRODUCTS = [
  {
   "slug": "socially-acceptable-bullsht-hoodie",
   "title": "Socially Acceptable Bullsh*t Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "For the things everyone goes along with and nobody wants to say out loud.",
   "status": "published",
   "currency": "USD",
@@ -1388,9 +1403,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Socially Acceptable Bullsh*t” across the back.",
-    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1403,9 +1418,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Socially Acceptable Bullsh*t” across the back.",
-    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Socially Acceptable Bullsh_t/socially-acceptable-bullsht--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1485,7 +1500,8 @@ const PRODUCTS = [
  {
   "slug": "performative-as-fck-tee",
   "title": "Performative as F*ck Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "A back print for anyone who can spot the performance.",
   "status": "published",
   "currency": "USD",
@@ -1498,9 +1514,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Performative as F*ck” across the back.",
-    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1513,9 +1529,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Performative as F*ck” across the back.",
-    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1595,7 +1611,8 @@ const PRODUCTS = [
  {
   "slug": "performative-as-fck-hoodie",
   "title": "Performative as F*ck Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "A back print for anyone who can spot the performance.",
   "status": "published",
   "currency": "USD",
@@ -1608,9 +1625,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Performative as F*ck” across the back.",
-    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1623,9 +1640,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Performative as F*ck” across the back.",
-    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Performative as F_ck/performative-as-fck--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1705,7 +1722,8 @@ const PRODUCTS = [
  {
   "slug": "the-fcking-irony-tee",
   "title": "The F*cking Irony Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "The joke is better when you do not have to explain it.",
   "status": "published",
   "currency": "USD",
@@ -1718,9 +1736,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “The F*cking Irony” across the back.",
-    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1733,9 +1751,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “The F*cking Irony” across the back.",
-    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1815,7 +1833,8 @@ const PRODUCTS = [
  {
   "slug": "the-fcking-irony-hoodie",
   "title": "The F*cking Irony Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "The joke is better when you do not have to explain it.",
   "status": "published",
   "currency": "USD",
@@ -1828,9 +1847,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “The F*cking Irony” across the back.",
-    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1843,9 +1862,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “The F*cking Irony” across the back.",
-    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/The F_cking Irony/the-fcking-irony--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -1925,7 +1944,8 @@ const PRODUCTS = [
  {
   "slug": "ignorance-must-be-fcking-lovely-tee",
   "title": "Ignorance Must Be F*cking Lovely Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "A dry line about the luxury of looking away.",
   "status": "published",
   "currency": "USD",
@@ -1938,9 +1958,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Ignorance Must Be F*cking Lovely” across the back.",
-    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -1953,9 +1973,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Ignorance Must Be F*cking Lovely” across the back.",
-    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -2035,7 +2055,8 @@ const PRODUCTS = [
  {
   "slug": "ignorance-must-be-fcking-lovely-hoodie",
   "title": "Ignorance Must Be F*cking Lovely Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "A dry line about the luxury of looking away.",
   "status": "published",
   "currency": "USD",
@@ -2048,9 +2069,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Ignorance Must Be F*cking Lovely” across the back.",
-    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -2063,9 +2084,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Ignorance Must Be F*cking Lovely” across the back.",
-    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Ignorance Must Be F_cking Lovely/ignorance-must-be-fcking-lovely--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -2145,7 +2166,8 @@ const PRODUCTS = [
  {
   "slug": "everybodys-offended-tee",
   "title": "Everybody’s Offended Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "A tidy chest mark for a much messier conversation.",
   "status": "published",
   "currency": "USD",
@@ -2158,9 +2180,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Everybody’s Offended” across the back.",
-    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -2173,9 +2195,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Everybody’s Offended” across the back.",
-    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -2255,7 +2277,8 @@ const PRODUCTS = [
  {
   "slug": "everybodys-offended-hoodie",
   "title": "Everybody’s Offended Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "A tidy chest mark for a much messier conversation.",
   "status": "published",
   "currency": "USD",
@@ -2268,9 +2291,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “Everybody’s Offended” across the back.",
-    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -2283,9 +2306,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “Everybody’s Offended” across the back.",
-    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/Everybody’s Offended/everybodys-offended--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -2365,7 +2388,8 @@ const PRODUCTS = [
  {
   "slug": "i-disagree-lets-talk-tee",
   "title": "I Disagree, Let’s Talk Tee",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "tee",
   "description": "A back print that starts the conversation, not one that shuts it down.",
   "status": "published",
   "currency": "USD",
@@ -2378,9 +2402,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “I Disagree, Let’s Talk” across the back.",
-    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -2393,9 +2417,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “I Disagree, Let’s Talk” across the back.",
-    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-tee--05-construction-detail--AI-DRAFT.jpg"
@@ -2475,7 +2499,8 @@ const PRODUCTS = [
  {
   "slug": "i-disagree-lets-talk-hoodie",
   "title": "I Disagree, Let’s Talk Hoodie",
-  "collection": "Social Commentary",
+  "collection": "social-commentary",
+  "product_type": "hoodie",
   "description": "A back print that starts the conversation, not one that shuts it down.",
   "status": "published",
   "currency": "USD",
@@ -2488,9 +2513,9 @@ const PRODUCTS = [
    "Black": {
     "swatch": "#141414",
     "note": "Black with white artwork. Small Anti Social mark at the wearer’s left chest. “I Disagree, Let’s Talk” across the back.",
-    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--black-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -2503,9 +2528,9 @@ const PRODUCTS = [
    "White": {
     "swatch": "#F4F4F2",
     "note": "White with black artwork. Small Anti Social mark at the wearer’s left chest. “I Disagree, Let’s Talk” across the back.",
-    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--01-front-model--AI-DRAFT.jpg",
+    "photo": "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--02-back-model--AI-DRAFT.jpg",
     "gallery": [
-     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--02-back-model--AI-DRAFT.jpg",
+     "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--01-front-model--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--03-chest-artwork--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--04-fabric-detail--AI-DRAFT.jpg",
      "03 Social Commentary/I Disagree, Let’s Talk/i-disagree-lets-talk--white-hoodie--05-construction-detail--AI-DRAFT.jpg"
@@ -2596,9 +2621,10 @@ async function payload(p) {
   const colorways = {};
   for (const [colour, cw] of Object.entries(p.colorways)) {
     const name = `${p.title} ${colour}`;
-    const photo = DRY ? cw.photo : await upload(cw.photo, `Photo: ${name} front`);
+    // Main photo = back view; gallery = front, chest, fabric, collar/hood.
+    const views = ['front', 'chest detail', 'fabric detail', p.garment === 'hoodie' ? 'hood detail' : 'neckline detail'];
+    const photo = DRY ? cw.photo : await upload(cw.photo, `Photo: ${name} back`);
     const gallery = [];
-    const views = ['back', 'chest detail', 'fabric detail', p.garment === 'hoodie' ? 'hood detail' : 'neckline detail'];
     for (const [i, g] of cw.gallery.entries()) gallery.push(DRY ? g : await upload(g, `Photo: ${name} ${views[i] || i + 2}`));
     const print_files = {};
     for (const [placement, rel] of Object.entries(cw.print_files)) {
@@ -2618,6 +2644,8 @@ async function payload(p) {
     colorways,
     specs: p.specs,
     sort: p.sort,
+    collection: p.collection,
+    product_type: p.product_type,
     photo: first.photo,
     gallery: first.gallery,
     mockup: null,

@@ -230,7 +230,7 @@
   }
 
   /* A typed line stays hidden until it starts typing (only while JavaScript runs). */
-  .js .type-line[data-ready="false"] .type-text { visibility: hidden; }
+  .js .hero-statement[data-ready="false"] .hero-typed { visibility: hidden; }
 
   /* Small uppercase label above a heading. */
   .eyebrow {

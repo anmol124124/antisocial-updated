@@ -34,6 +34,7 @@ const STATIC_PATHS = [
   '/privacy',
   '/community',
   '/shop',
+  '/shop/all',
   '/blogs',
 ];
 
