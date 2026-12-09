@@ -11,7 +11,8 @@ export async function Footer() {
   return (
     <footer className="grain relative border-t border-white/10 bg-ink text-white">
       <Container className="relative z-10 py-16 lg:py-20">
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr_1.6fr]">
+        {/* Two columns up to 1280px (four squeeze the headings past the edge at 1024px), four beyond. */}
+        <div className="grid gap-12 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1.6fr]">
           <div>
             {/* The footer lines of the homepage brief. */}
             <div className="headline mb-8 text-[2.25rem]">

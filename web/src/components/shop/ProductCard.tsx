@@ -60,7 +60,8 @@ export function ProductCard({ product, currency, priority = false }: { product: 
       </div>
       <div className="px-1 pt-4">
         <h3 className="text-[0.9375rem] font-bold leading-snug tracking-tight">{product.title}</h3>
-        <div className="mt-2 flex items-center justify-between gap-3">
+        {/* Price and colours share a line; on the narrowest phones the colours drop under the price. */}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <p className="text-sm font-semibold text-ink/80">
             <MarketPrice prices={product.prices} price={product.price} currency={product.currency || currency} />
           </p>
