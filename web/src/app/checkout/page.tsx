@@ -287,12 +287,7 @@ export default function CheckoutPage() {
 
               <p className="mt-4 text-xs leading-relaxed text-ink-mute">
                 Payments are handled securely by Stripe. Each item is printed to order once your payment
-                clears, so orders can&rsquo;t be cancelled or returned, except for damaged, faulty or
-                misprinted items. See{' '}
-                <Link href="/shipping-returns" className="link-underline font-semibold text-ink">
-                  Shipping and Returns
-                </Link>
-                .
+                clears.
               </p>
             </div>
           </aside>
