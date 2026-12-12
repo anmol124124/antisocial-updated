@@ -709,3 +709,98 @@ export const PRIVACY: LegalDocument = {
     },
   ],
 };
+
+/**
+ * Shipping and Returns: written by us from the client's decision (12 Dec 2026):
+ * no returns or refunds, except for damaged, faulty or misprinted items. Unlike
+ * the Terms and Privacy Policy above, this is not client-supplied legal text;
+ * edit it freely when the policy changes.
+ */
+export const SHIPPING_RETURNS: LegalDocument = {
+  title: 'Shipping and Returns',
+  dates: 'Effective Date: December 12, 2026 | Last Updated: December 12, 2026',
+  sections: [
+    {
+      heading: 'Printed to Order',
+      blocks: [
+        {
+          p: 'Every AntiSocial Talks product is printed for you after you order it. Nothing is made in advance, which means less waste, but it also means an order cannot be changed or cancelled once payment has gone through.',
+        },
+      ],
+    },
+    {
+      heading: 'Where We Deliver',
+      blocks: [
+        {
+          p: 'We deliver to India, the United States, Canada, the United Kingdom and the United Arab Emirates. Orders for India are printed and shipped by our partner in India; all other orders are printed by our partner closest to the delivery address.',
+        },
+      ],
+    },
+    {
+      heading: 'Delivery Times and Costs',
+      blocks: [
+        {
+          ul: [
+            '**Printing:** usually 2 to 5 business days after your order is placed.',
+            '**Delivery:** the delivery options, their cost and the expected delivery time for your address are shown at checkout before you pay.',
+            '**India:** delivery is free.',
+            '**Other countries:** the delivery cost is shown at checkout and added to your order total.',
+          ],
+        },
+        {
+          p: 'Delivery times are estimates and are not guaranteed. Busy periods, public holidays, customs checks and courier delays can add a few days. Once your order has been shipped, we email you the tracking details.',
+        },
+      ],
+    },
+    {
+      heading: 'Duties and Taxes',
+      blocks: [
+        {
+          p: 'Most orders are printed in or near the delivery country. If an order is charged import duties or taxes by the destination country, they are payable by the recipient.',
+        },
+      ],
+    },
+    {
+      heading: 'Returns and Refunds',
+      blocks: [
+        {
+          p: '**We do not accept returns or offer refunds**, including for change of mind or the wrong size, because every item is printed to order. Please check the size, colour and delivery address before you pay.',
+        },
+        {
+          p: 'This does not apply if your item arrives **damaged, faulty or misprinted**, or is not the item you ordered. In that case we will replace it or refund you, as set out below. Nothing in this policy limits any rights you have under the consumer laws of your country.',
+        },
+      ],
+    },
+    {
+      heading: 'Damaged, Faulty or Misprinted Items',
+      blocks: [
+        {
+          ol: [
+            'Email admin@antisocialtalks.com within **14 days** of delivery, with your order number and clear photos of the problem and of the label.',
+            'We will review it and reply, usually within 3 business days.',
+            'If the item is damaged, faulty, misprinted or not what you ordered, we will send a replacement at no cost to you. If a replacement is not possible, we will refund the item to your original payment method.',
+          ],
+        },
+        {
+          p: 'You do not need to send the item back unless we ask you to.',
+        },
+      ],
+    },
+    {
+      heading: 'Lost or Undelivered Orders',
+      blocks: [
+        {
+          p: 'If your tracking has not changed for 10 business days, or shows the parcel as delivered but you have not received it, email admin@antisocialtalks.com and we will work with the courier to find it. If it cannot be found, we will send a replacement. Please make sure your delivery address is correct at checkout: we cannot replace orders sent to an address that was entered incorrectly.',
+        },
+      ],
+    },
+    {
+      heading: 'Contact',
+      blocks: [
+        {
+          p: 'For any question about an order, email admin@antisocialtalks.com with your order number.',
+        },
+      ],
+    },
+  ],
+};

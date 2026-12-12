@@ -32,6 +32,7 @@ const STATIC_PATHS = [
   '/roadshow',
   '/terms',
   '/privacy',
+  '/shipping-returns',
   '/community',
   '/shop',
   '/shop/all',
