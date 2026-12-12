@@ -26,7 +26,7 @@ dashboards and are never stored in a file, the repo or a chat.
 | Qikink wallet | **₹0.** India orders are paid from this prepaid balance |
 | Stripe test keys | Expected 13 Dec |
 | Stripe live keys | Later, after the test run |
-| Order email address | `admin@antisocialtalks.com` (where it is hosted is still to be confirmed) |
+| Order email address | `admin@antisocialtalks.com`, on **Microsoft 365 (Outlook)**. Needs the Microsoft app registration in section 4 |
 | Return / refund / shipping policy | **Missing on the site.** The client will send their policy; a page must be added before going live |
 
 How the shop works: India is priced and paid in INR and printed by Qikink;
@@ -56,7 +56,7 @@ Template: `web/.env.production.example`.
 | `CRON_SECRET` | `openssl rand -hex 32` | a different `openssl rand -hex 32` |
 | `TEAM_NOTIFY_EMAIL` | `admin@antisocialtalks.com` | `admin@antisocialtalks.com` |
 | `MAIL_FROM` | `"AntiSocialTalks <admin@antisocialtalks.com>"` | same |
-| Mail sending | one of: `MS_TENANT_ID` + `MS_CLIENT_ID` + `MS_CLIENT_SECRET` (Microsoft 365, Mail.Send permission), or `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD`, or `RESEND_API_KEY` | same |
+| `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` | from the Microsoft app registration (section 4, step 4) | same |
 | `DIRECTUS_URL`, `DIRECTUS_TOKEN`, `NEXT_PUBLIC_DIRECTUS_URL` | as now | as now |
 
 ---
@@ -101,8 +101,16 @@ node scripts/shop/add-products.mjs ../assets/merch/products.json --only=tee-anti
    ```cron
    */5 * * * * curl -fsS -X POST -H "Authorization: Bearer <CRON_SECRET>" https://<site>/api/cron/orders > /dev/null
    ```
-4. **Rebuild and restart** after changing `.env.local`.
-5. **Checks**, in `web` while the site runs (read-only; nothing is ordered or charged):
+4. **Order emails through Outlook (Microsoft 365).** `admin@antisocialtalks.com` is on Microsoft 365, so the site sends through Microsoft Graph. A Microsoft 365 admin does this once in the Entra admin centre (entra.microsoft.com):
+   - App registrations → New registration, name `AntiSocialTalks website`, single tenant.
+   - API permissions → Add → Microsoft Graph → **Application** permissions → `Mail.Send` → **Grant admin consent**.
+   - Certificates & secrets → New client secret; copy the **value** (shown once).
+   - Copy the **Directory (tenant) ID** and **Application (client) ID** from the Overview page.
+   - Put them in `MS_TENANT_ID`, `MS_CLIENT_ID` and `MS_CLIENT_SECRET`; leave the `SMTP_*` and `RESEND_API_KEY` settings empty.
+   - Recommended: limit the app to the `admin@antisocialtalks.com` mailbox with an Exchange application access policy, so it can't send as anyone else.
+   - Check with `npm run verify:mail`.
+5. **Rebuild and restart** after changing `.env.local`.
+6. **Checks**, in `web` while the site runs (read-only; nothing is ordered or charged):
    ```bash
    npm run verify:shop      # settings, products, prices, print files, SKUs
    npm run verify:stripe    # keys, webhook, crontab
@@ -134,7 +142,6 @@ Only when all of these are true:
 - [ ] Qikink live keys received, and money added to the Qikink wallet (Add money, top bar).
 - [ ] Stripe live account activated (business details, identity check, payout bank account). Stripe has confirmed that the Canadian account can accept **Indian cards in INR**. If not, India can be charged in USD; that is a small code change in `web/src/lib/markets.ts`.
 - [ ] Return / refund / shipping policy from the client is on the site as a page, linked in the footer and at checkout. Stripe expects a visible refund policy.
-- [ ] Sales tax / GST at checkout confirmed (yes or no) by the client's accountant.
 - [ ] Section 5 passed on staging.
 
 Then:
@@ -150,6 +157,7 @@ Then:
 1. Card details for Gelato (printing outside India) and Qikink (wallet top-up). They should be typed into the dashboards directly and never sent by email or stored in a file.
 2. The return / refund / shipping policy text.
 3. Stripe test keys (13 Dec), then the live Stripe account and keys.
-4. Where `admin@antisocialtalks.com` is hosted (Microsoft 365, Google or other), and access to send email from it.
+4. A Microsoft 365 admin to create the app registration for `admin@antisocialtalks.com` (section 4, step 4), or the tenant ID, client ID and secret from it.
 5. Confirmation from Stripe about Indian cards in INR on the Canadian account.
-6. Sales tax / GST decision.
+
+Decided: no sales tax / GST is collected at checkout for now (12 Dec 2026).
