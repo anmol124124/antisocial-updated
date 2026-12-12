@@ -26,7 +26,7 @@ dashboards and are never stored in a file, the repo or a chat.
 | Qikink wallet | **₹0.** India orders are paid from this prepaid balance |
 | Stripe test keys | Expected 13 Dec |
 | Stripe live keys | Later, after the test run |
-| Order email address | `admin@antisocialtalks.com`, on **Microsoft 365 (Outlook)**, sent through **SMTP** (the lead has the SMTP details). See section 4, step 4 |
+| Order emails | Sent **from** `noreply@antisocialtalks.com` by SMTP (login received 12 Dec; host and port: keep the ones already on the server). A copy of every order goes **to** `admin@antisocialtalks.com`. See section 4, step 4 |
 | Return / refund / shipping policy | **Missing on the site.** The client will send their policy; a page must be added before going live |
 
 How the shop works: India is priced and paid in INR and printed by Qikink;
@@ -55,8 +55,9 @@ Template: `web/.env.production.example`.
 | `QIKINK_BASE_URL` | `https://sandbox.qikink.com` | empty (uses the live API) |
 | `CRON_SECRET` | `openssl rand -hex 32` | a different `openssl rand -hex 32` |
 | `TEAM_NOTIFY_EMAIL` | `admin@antisocialtalks.com` | `admin@antisocialtalks.com` |
-| `MAIL_FROM` | `"AntiSocialTalks <admin@antisocialtalks.com>"` | same |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | the mailbox's SMTP details (section 4, step 4); leave `MS_*` and `RESEND_API_KEY` empty | same |
+| `MAIL_FROM` | `"AntiSocialTalks <noreply@antisocialtalks.com>"` | same |
+| `SMTP_HOST`, `SMTP_PORT` | keep the values already on the server | same |
+| `SMTP_USER`, `SMTP_PASSWORD` | `noreply@antisocialtalks.com` and its password (section 4, step 4); leave `MS_*` and `RESEND_API_KEY` empty | same |
 | `DIRECTUS_URL`, `DIRECTUS_TOKEN`, `NEXT_PUBLIC_DIRECTUS_URL` | as now | as now |
 
 ---
@@ -101,13 +102,14 @@ node scripts/shop/add-products.mjs ../assets/merch/products.json --only=tee-anti
    ```cron
    */5 * * * * curl -fsS -X POST -H "Authorization: Bearer <CRON_SECRET>" https://<site>/api/cron/orders > /dev/null
    ```
-4. **Order emails (SMTP).** `admin@antisocialtalks.com` is on Microsoft 365 (Outlook) and the site sends through its SMTP login:
+4. **Order emails (SMTP).** Customers get emails **from** `noreply@antisocialtalks.com`; the team copy goes **to** `admin@antisocialtalks.com`:
    ```bash
-   SMTP_HOST=smtp.office365.com      # Microsoft 365; use the host from your SMTP details if different
-   SMTP_PORT=587                     # 587 = STARTTLS (465 = TLS)
-   SMTP_USER=admin@antisocialtalks.com
-   SMTP_PASSWORD=...                 # write any "$" as "\$"
-   MAIL_FROM="AntiSocialTalks <admin@antisocialtalks.com>"   # must be the same mailbox as SMTP_USER
+   SMTP_HOST=...                     # keep the host already on the server
+   SMTP_PORT=...                     # keep the port already on the server
+   SMTP_USER=noreply@antisocialtalks.com
+   SMTP_PASSWORD=...                 # write any "$" as "\$" (the password has one)
+   MAIL_FROM="AntiSocialTalks <noreply@antisocialtalks.com>"   # must be the same mailbox as SMTP_USER
+   TEAM_NOTIFY_EMAIL=admin@antisocialtalks.com
    ```
    - Leave `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` and `RESEND_API_KEY` empty.
    - Microsoft 365 needs **Authenticated SMTP** switched on for this mailbox (Microsoft 365 admin centre → Users → the mailbox → Mail → Manage email apps). If the account uses multi-factor sign-in, use an app password.
