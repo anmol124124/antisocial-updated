@@ -1,6 +1,79 @@
 {
   "products": [
     {
+      "title": "The Original Antisocial Tee",
+      "slug": "tee-antisocial",
+      "description": "Black tee (regular fit). “ANTISOCIAL” across the chest in white, nothing on the back. Printed to order.",
+      "prices": {
+        "INR": 999,
+        "USD": 39
+      },
+      "qikink": {
+        "sku_template": "MRnHs-{color}-{size}",
+        "color_codes": {
+          "Black": "Bk"
+        },
+        "sizes": [
+          "XS",
+          "S",
+          "M",
+          "L",
+          "XL",
+          "2XL"
+        ],
+        "size_codes": {
+          "2XL": "XXL"
+        },
+        "print_type_id": 1,
+        "designs": {
+          "fr": {
+            "width": 11.25,
+            "height": 15
+          }
+        }
+      },
+      "specs": {
+        "default": {
+          "Fit": "Regular",
+          "Fabric": "100% combed ring-spun cotton, 142 g/m²",
+          "Print": "Printed to order on the front (direct to garment)",
+          "Care": "Machine wash cold, inside out. Do not tumble dry, bleach or iron the print."
+        },
+        "IN": {
+          "Fabric": "100% combed cotton, 180 g/m², pre-shrunk"
+        }
+      },
+      "prints": {
+        "front": "designs/tee-antisocial-front.png"
+      },
+      "photo": "photos/tee-antisocial/black-1.jpg",
+      "gallery": [
+        "photos/tee-antisocial/black-2.jpg",
+        "photos/tee-antisocial/black-3.jpg",
+        "photos/tee-antisocial/black-4.jpg",
+        "photos/tee-antisocial/black-5.jpg",
+        "photos/tee-antisocial/black-6.jpg"
+      ],
+      "uid_template": "apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_prm_gsi_{size}_gco_{color}_gpr_4-0_bella-and-canvas_3001u",
+      "colors": [
+        "black"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL",
+        "3XL"
+      ],
+      "publish": true,
+      "sort": 0,
+      "color_label": "Black",
+      "swatch": "#141414",
+      "note": "Regular fit"
+    },
+    {
       "title": "Question Everything Hoodie",
       "slug": "hoodie-question-everything",
       "description": "Pullover hoodie in white, black, grey or navy. “Question everything.” on the chest, the AntiSocialTalks wordmark across the back. Printed to order.",

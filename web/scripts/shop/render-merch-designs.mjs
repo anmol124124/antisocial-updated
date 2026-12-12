@@ -216,6 +216,12 @@ const DESIGNS = {
     `<div style="display:flex;flex-direction:column;align-items:center">${condensed('IDEAS', 470)}${condensed('OVER', 470)}${condensed('SMALL TALK.', 470)}</div>`,
   ),
 
+  /* ───── the "ANTISOCIAL" tee (front only; the back stays plain) ───── */
+  'tee-antisocial-front': front(
+    `<div data-fit="2700" style="font-family:Inter,sans-serif;font-weight:800;font-size:400px;line-height:1;letter-spacing:.01em;color:${WHITE}">ANTISOCIAL</div>`,
+    { top: 1050 },
+  ),
+
   /* ───── city drop: hoodies (front only) ───── */
   'hoodie-challenge-the-norm-front': slogan(['CHALLENGE', 'THE NORM'], 2400),
   'hoodie-think-bigger-front': slogan(['THINK', 'BIGGER.'], 2100),
