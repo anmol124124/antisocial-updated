@@ -24,7 +24,7 @@ dashboards and are never stored in a file, the repo or a chat.
 | Gelato payment card | **Missing.** Nothing is printed until a card is added |
 | Qikink live API keys | **Not requested yet.** Qikink wants Sandbox test orders first, then takes about 3 days |
 | Qikink wallet | **₹0.** India orders are paid from this prepaid balance |
-| Stripe test keys | Expected 13 Dec |
+| Stripe test keys | Received 16 Dec (Canadian account, test mode). Only the secret key (`sk_test_…`) is used; the site uses Stripe's hosted checkout, so the publishable key isn't needed. A test checkout in INR and in USD both opened |
 | Stripe live keys | Later, after the test run |
 | Order emails | Sent **from** `noreply@antisocialtalks.com` by SMTP (login received 12 Dec; host and port: keep the ones already on the server). A copy of every order goes **to** `admin@antisocialtalks.com`. See section 4, step 4 |
 | Return / refund / shipping policy | Done, on the branch: the client's text (16 Dec) at `/shipping-returns` ("Shipping, Returns & Refunds"), linked in the footer and the checkout note |
@@ -167,7 +167,7 @@ Then:
 ## 7. Still needed from the client
 
 1. Card details for Gelato (printing outside India) and Qikink (wallet top-up). They should be typed into the dashboards directly and never sent by email or stored in a file.
-2. Stripe test keys (13 Dec), then the live Stripe account and keys.
+2. The live Stripe account and keys (test keys received 16 Dec).
 3. Confirmation from Stripe about Indian cards in INR on the Canadian account.
 
 Decided: no sales tax / GST is collected at checkout for now (12 Dec 2026).
