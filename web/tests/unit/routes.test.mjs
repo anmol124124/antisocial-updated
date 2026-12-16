@@ -815,7 +815,7 @@ describe('POST /api/payments/confirm', () => {
     assert.match(order.notes, /Qikink sandbox/);
 
     const sent = placed.request;
-    assert.deepEqual([sent.order_number, sent.gateway, sent.qikink_shipping, sent.total_order_value], [`AST-${order.id}`, 'Prepaid', '1', '7998']);
+    assert.deepEqual([sent.order_number, sent.gateway, sent.qikink_shipping, sent.total_order_value], [`AST${order.id}`, 'Prepaid', '1', '7998']);
     assert.deepEqual(sent.line_items.map((l) => [l.sku, l.quantity, l.price, l.print_type_id, l.search_from_my_products]), [['USs-Bk-S', '2', '3999', '1', 0]]);
     assert.deepEqual(sent.line_items[0].designs.map((d) => d.placement_sku), ['fr', 'bk']);
     assert.deepEqual(
@@ -1024,7 +1024,7 @@ describe('POST /api/cron/orders', () => {
     assert.equal(order.qikink_status, 'Live');
     assert.equal(order.status, 'fulfilled');
 
-    qikink.ship(`AST-${order.id}`, { status: 'In-Transit', awb: 'QK123', courier: 'Delhivery' });
+    qikink.ship(`AST${order.id}`, { status: 'In-Transit', awb: 'QK123', courier: 'Delhivery' });
     await cron();
     assert.equal(order.status, 'shipped');
     assert.equal(order.tracking_url, 'https://courierupdates.com/?awb=QK123');
@@ -1032,7 +1032,7 @@ describe('POST /api/cron/orders', () => {
     assert.equal(shipped.length, 1);
     assert.match(shipped[0].text, /Carrier: Delhivery/);
 
-    qikink.ship(`AST-${order.id}`, { status: 'Delivered', awb: 'QK123' });
+    qikink.ship(`AST${order.id}`, { status: 'Delivered', awb: 'QK123' });
     await cron();
     assert.equal(order.status, 'delivered');
     assert.equal(mail.sent.filter((m) => /has shipped/.test(m.subject)).length, 1);
@@ -1043,7 +1043,7 @@ describe('POST /api/cron/orders', () => {
     const viaGelato = await paidShopOrder();
     gelato.orders.get(viaGelato.gelato_order_id).fulfillmentStatus = 'canceled';
     const viaQikink = await paidShopOrder(INDIA);
-    qikink.ship(`AST-${viaQikink.id}`, { status: 'Cancelled', awb: null });
+    qikink.ship(`AST${viaQikink.id}`, { status: 'Cancelled', awb: null });
     await cron();
     assert.equal(viaGelato.status, 'fulfilment_failed');
     assert.equal(viaQikink.status, 'fulfilment_failed');

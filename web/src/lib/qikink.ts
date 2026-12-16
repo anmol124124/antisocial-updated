@@ -81,7 +81,11 @@ export type QikinkDesign = {
 /** What a cart line needs to become a Qikink line, worked out when the cart is priced. */
 export type QikinkItem = { sku: string; print_type_id: string; designs: QikinkDesign[] };
 
-/** Place a prepaid order that Qikink prints and ships. Order numbers are at most 15 characters. */
+/**
+ * Place a prepaid order that Qikink prints and ships. Qikink order numbers are letters and
+ * digits only, at most 15 ("AST-8" is refused: "cannot contain special characters"), so
+ * AST-8 is sent as AST8. Orders are looked up later by Qikink's own order id.
+ */
 export async function createQikinkOrder(input: {
   orderNumber: string;
   total: number;
@@ -90,7 +94,7 @@ export async function createQikinkOrder(input: {
 }): Promise<{ order_id: string }> {
   const a = input.address;
   const body = {
-    order_number: input.orderNumber.slice(0, 15),
+    order_number: input.orderNumber.replace(/[^A-Za-z0-9]/g, '').slice(0, 15),
     qikink_shipping: '1',
     gateway: 'Prepaid',
     total_order_value: String(input.total),

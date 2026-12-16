@@ -260,6 +260,8 @@ export function createQikink({ createFails = false } = {}) {
     if (url.pathname === '/api/order/create' && request.method === 'POST') {
       if (createFails) return json(400, { error: 'Invalid SKU', status_code: '400' });
       const body = await request.json();
+      // Like the real API: letters and digits only.
+      if (/[^A-Za-z0-9]/.test(body.order_number)) return json(400, { error: 'Order No cannot contain special characters ', status_code: '400' });
       const order = { order_id: ++n, number: body.order_number, status: 'Live', host: url.host, request: body, shipping: { awb: null, tracking_link: null, courier_provider_name: null } };
       orders.push(order);
       return json(200, { message: 'Order created successfully', order_id: order.order_id, status_code: '200' });
