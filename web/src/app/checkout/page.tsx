@@ -287,7 +287,11 @@ export default function CheckoutPage() {
 
               <p className="mt-4 text-xs leading-relaxed text-ink-mute">
                 Payments are handled securely by Stripe. Each item is printed to order once your payment
-                clears.
+                clears. Change-of-mind returns and size exchanges aren&rsquo;t offered. See{' '}
+                <Link href="/shipping-returns" className="link-underline font-semibold text-ink">
+                  Shipping, Returns &amp; Refunds
+                </Link>
+                .
               </p>
             </div>
           </aside>

@@ -709,3 +709,70 @@ export const PRIVACY: LegalDocument = {
     },
   ],
 };
+
+/**
+ * Shipping and Returns: written by us from the client's decision (12 Dec 2026):
+ * no returns or refunds, except for damaged, faulty or misprinted items. Unlike
+ * the Terms and Privacy Policy above, this is not client-supplied legal text;
+ * edit it freely when the policy changes.
+ */
+export const SHIPPING_RETURNS: LegalDocument = {
+  // The client's own text (sent 16 Dec 2026), word for word.
+  title: 'Shipping, Returns & Refunds',
+  dates: 'Effective Date: December 16, 2026 | Last Updated: December 16, 2026',
+  sections: [
+    {
+      heading: 'Shipping & Delivery',
+      blocks: [
+        { p: 'We currently deliver to the United Kingdom, United States, Canada, United Arab Emirates and India.' },
+        { p: 'All AntiSocial merchandise is printed to order through our production and fulfilment partners.' },
+        {
+          p: 'Estimated delivery times and shipping costs are displayed at checkout based on your delivery destination. Delivery times may vary during holidays and periods of high demand.',
+        },
+        { p: 'Tracking information will be provided once your order has been dispatched, where available.' },
+      ],
+    },
+    {
+      heading: 'Returns & Exchanges',
+      blocks: [
+        {
+          p: 'As our merchandise is produced to order, we encourage customers to review product descriptions, size guides and colour selections carefully before purchasing.',
+        },
+        { p: 'Change-of-mind returns and size exchanges are not offered unless required under applicable consumer protection laws.' },
+        {
+          p: 'UK customers may exercise their statutory cancellation rights by contacting us within 14 days of receiving their order and returning the item within a further 14 days. Customers are responsible for change-of-mind return postage where permitted by law.',
+        },
+      ],
+    },
+    {
+      heading: 'Damaged, Incorrect or Defective Items',
+      blocks: [
+        {
+          p: 'If your order arrives damaged, defective, misprinted or incorrect, please contact our customer support team as soon as possible, preferably within 7 days of delivery.',
+        },
+        { p: 'Please include your order number, a description of the issue and clear photographs of the product and packaging.' },
+        { p: 'We will review the issue and arrange an appropriate replacement or refund in accordance with your consumer rights.' },
+      ],
+    },
+    {
+      heading: 'Order Cancellations',
+      blocks: [
+        {
+          p: 'Please contact us immediately if you need to amend or cancel your order. Once production has started, amendments may not be possible. This does not affect your statutory cancellation rights.',
+        },
+      ],
+    },
+    {
+      heading: 'Refunds',
+      blocks: [{ p: 'Refunds will be issued to the original payment method within the applicable statutory timeframe.' }],
+    },
+    {
+      heading: 'Contact Us',
+      blocks: [
+        { p: 'For order enquiries, delivery updates, returns or refunds, please contact our customer support team at:' },
+        { p: 'admin@antisocialtalks.com' },
+        { p: 'Nothing in this policy limits your statutory consumer rights.' },
+      ],
+    },
+  ],
+};

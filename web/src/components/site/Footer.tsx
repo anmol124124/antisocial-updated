@@ -75,6 +75,9 @@ export async function Footer() {
             <Link href="/terms" className="transition-colors hover:text-white/70">
               Terms
             </Link>
+            <Link href="/shipping-returns" className="transition-colors hover:text-white/70">
+              Shipping &amp; Returns
+            </Link>
             <Link href="/community" className="transition-colors hover:text-white/70">
               Contact
             </Link>

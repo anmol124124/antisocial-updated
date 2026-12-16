@@ -27,7 +27,7 @@ dashboards and are never stored in a file, the repo or a chat.
 | Stripe test keys | Expected 13 Dec |
 | Stripe live keys | Later, after the test run |
 | Order emails | Sent **from** `noreply@antisocialtalks.com` by SMTP (login received 12 Dec; host and port: keep the ones already on the server). A copy of every order goes **to** `admin@antisocialtalks.com`. See section 4, step 4 |
-| Return / refund / shipping policy | **Missing on the site.** The client will send their policy; a page must be added before going live |
+| Return / refund / shipping policy | Done, on the branch: the client's text (16 Dec) at `/shipping-returns` ("Shipping, Returns & Refunds"), linked in the footer and the checkout note |
 
 How the shop works: India is priced and paid in INR and printed by Qikink;
 the US, Canada, UK and UAE are paid in USD and printed by Gelato. The printer
@@ -152,7 +152,7 @@ Only when all of these are true:
 - [ ] Card added in Gelato (Billing → Payment → Methods). Also check Billing → Currency (currently EUR; USD matches the shop's prices, or use a multi-currency card).
 - [ ] Qikink live keys received, and money added to the Qikink wallet (Add money, top bar).
 - [ ] Stripe live account activated (business details, identity check, payout bank account). Stripe has confirmed that the Canadian account can accept **Indian cards in INR**. If not, India can be charged in USD; that is a small code change in `web/src/lib/markets.ts`.
-- [ ] Return / refund / shipping policy from the client is on the site as a page, linked in the footer and at checkout. Stripe expects a visible refund policy.
+- [x] Return / refund / shipping policy from the client is on the site (`/shipping-returns`), linked in the footer and at checkout. Stripe expects a visible refund policy.
 - [ ] The client has approved the ANTISOCIAL Wordmark Tee and Hoodie for sale (print placement checked on Gelato's proof for the smallest and largest size, prices $39.99 / ₹569 and $59.99 / ₹1399).
 - [ ] Section 5 passed on staging.
 
@@ -167,8 +167,7 @@ Then:
 ## 7. Still needed from the client
 
 1. Card details for Gelato (printing outside India) and Qikink (wallet top-up). They should be typed into the dashboards directly and never sent by email or stored in a file.
-2. The return / refund / shipping policy text.
-3. Stripe test keys (13 Dec), then the live Stripe account and keys.
-4. Confirmation from Stripe about Indian cards in INR on the Canadian account.
+2. Stripe test keys (13 Dec), then the live Stripe account and keys.
+3. Confirmation from Stripe about Indian cards in INR on the Canadian account.
 
 Decided: no sales tax / GST is collected at checkout for now (12 Dec 2026).
