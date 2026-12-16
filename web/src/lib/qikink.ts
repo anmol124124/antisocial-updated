@@ -127,10 +127,15 @@ export type QikinkOrder = {
   shipping?: { awb?: string | null; tracking_link?: string | null; courier_provider_name?: string | null } | null;
 };
 
-/** The order Qikink holds under our order number, or null if it has none. */
-export async function findQikinkOrder(orderNumber: string): Promise<QikinkOrder | null> {
-  const res = await qikink<{ data?: QikinkOrder[] }>(`/api/order/list?${new URLSearchParams({ order_reference_no: orderNumber })}`);
-  return res.data?.[0] ?? null;
+/**
+ * One order, by the id Qikink gave it when it was placed (saved as qikink_order_id),
+ * or null if Qikink has no such order. GET /api/order?id=<id> answers with a list
+ * (checked against Qikink's sandbox, 16 Dec 2026; there is no /api/order/list).
+ */
+export async function findQikinkOrder(qikinkOrderId: string): Promise<QikinkOrder | null> {
+  const res = await qikink<QikinkOrder[] | { data?: QikinkOrder[] }>(`/api/order?${new URLSearchParams({ id: qikinkOrderId })}`);
+  const list = Array.isArray(res) ? res : res?.data || [];
+  return list.find((o) => String(o.order_id) === String(qikinkOrderId)) ?? null;
 }
 
 const FAILED = ['cancelled', 'lost', 'returned', 'partially returned', 'rto initiated', 'archived', 'out of stock', 'live-oos'];
@@ -144,7 +149,8 @@ export function qikinkStage(order: QikinkOrder): {
   const awb = order.shipping?.awb || null;
   const tracking = {
     code: awb,
-    url: order.shipping?.tracking_link || (awb ? `https://courierupdates.com/?awb=${encodeURIComponent(awb)}` : null),
+    // Before dispatch Qikink sends a link with an empty awb ("...?awb="): no link until there is a tracking number.
+    url: awb ? order.shipping?.tracking_link || `https://courierupdates.com/?awb=${encodeURIComponent(awb)}` : null,
     carrier: order.shipping?.courier_provider_name || null,
   };
   if (status === 'delivered') return { stage: 'delivered', tracking };

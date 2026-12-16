@@ -70,7 +70,7 @@ export type PrintStatus = {
 export async function printStatus(order: OrderRow): Promise<PrintStatus | null> {
   if (providerOf(order) === 'qikink') {
     if (!order.qikink_order_id) return null;
-    const found = await findQikinkOrder(`AST-${order.id}`);
+    const found = await findQikinkOrder(order.qikink_order_id);
     if (!found) return null;
     const { stage, tracking } = qikinkStage(found);
     return { raw: found.status || '', stage, tracking };

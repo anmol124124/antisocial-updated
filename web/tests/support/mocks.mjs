@@ -264,9 +264,10 @@ export function createQikink({ createFails = false } = {}) {
       orders.push(order);
       return json(200, { message: 'Order created successfully', order_id: order.order_id, status_code: '200' });
     }
-    if (url.pathname === '/api/order/list') {
-      const ref = url.searchParams.get('order_reference_no');
-      return json(200, { success: true, data: orders.filter((o) => o.number === ref) });
+    // Like the real API: GET /api/order?id=<order id> answers with a bare list.
+    if (url.pathname === '/api/order' && request.method === 'GET') {
+      const id = url.searchParams.get('id');
+      return json(200, orders.filter((o) => String(o.order_id) === id));
     }
     return json(404, { message: `mock Qikink: no route for ${request.method} ${url.pathname}` });
   }
