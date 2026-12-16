@@ -1,20 +1,19 @@
 {
   "products": [
     {
-      "title": "The Original Antisocial Tee",
-      "slug": "tee-antisocial",
-      "description": "Black tee (regular fit). “ANTISOCIAL” across the chest in white, nothing on the back. Printed to order.",
+      "title": "ANTISOCIAL Wordmark Tee",
+      "slug": "antisocial-wordmark-tee",
+      "description": "One word across the chest. A black crew-neck tee with a bold white ANTISOCIAL print and a plain back.",
       "prices": {
-        "INR": 999,
-        "USD": 39
+        "INR": 569,
+        "USD": 39.99
       },
       "qikink": {
-        "sku_template": "MRnHs-{color}-{size}",
+        "sku_template": "UOsMRnHs-{color}-{size}",
         "color_codes": {
           "Black": "Bk"
         },
         "sizes": [
-          "XS",
           "S",
           "M",
           "L",
@@ -34,44 +33,139 @@
       },
       "specs": {
         "default": {
-          "Fit": "Regular",
-          "Fabric": "100% combed ring-spun cotton, 142 g/m²",
-          "Print": "Printed to order on the front (direct to garment)",
-          "Care": "Machine wash cold, inside out. Do not tumble dry, bleach or iron the print."
-        },
-        "IN": {
-          "Fabric": "100% combed cotton, 180 g/m², pre-shrunk"
+          "Fit": "Unisex oversized: dropped shoulders, crew neck",
+          "Fabric & Care": "50% cotton, 50% recycled cotton. 220 GSM jersey. Wash inside out at 30°C or below with similar colours. Do not bleach, tumble dry or dry clean. If needed, cool iron on the reverse, away from the print.",
+          "Print": "Printed to order on the front only (direct to garment). Plain back."
         }
       },
       "prints": {
-        "front": "designs/tee-antisocial-front.png"
+        "front": "designs/tee-antisocial-wordmark-front.png"
       },
-      "photo": "photos/tee-antisocial/black-1.jpg",
+      "photo": "photos/tee-antisocial-wordmark/black-2.jpg",
       "gallery": [
-        "photos/tee-antisocial/black-2.jpg",
-        "photos/tee-antisocial/black-3.jpg",
-        "photos/tee-antisocial/black-4.jpg",
-        "photos/tee-antisocial/black-5.jpg",
-        "photos/tee-antisocial/black-6.jpg"
+        "photos/tee-antisocial-wordmark/black-3.jpg",
+        "photos/tee-antisocial-wordmark/black-4.jpg",
+        "photos/tee-antisocial-wordmark/black-5.jpg",
+        "photos/tee-antisocial-wordmark/black-6.jpg"
       ],
-      "uid_template": "apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_prm_gsi_{size}_gco_{color}_gpr_4-0_bella-and-canvas_3001u",
-      "colors": [
-        "black"
-      ],
-      "sizes": [
-        "XS",
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL",
-        "3XL"
+      "variants": [
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-0_sols_03996",
+          "color": "Black",
+          "size": "S"
+        },
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_m_gco_deep-black_gpr_4-0_sols_03996",
+          "color": "Black",
+          "size": "M"
+        },
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_l_gco_deep-black_gpr_4-0_sols_03996",
+          "color": "Black",
+          "size": "L"
+        },
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xl_gco_deep-black_gpr_4-0_sols_03996",
+          "color": "Black",
+          "size": "XL"
+        },
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_xxl_gco_deep-black_gpr_4-0_sols_03996",
+          "color": "Black",
+          "size": "2XL"
+        }
       ],
       "publish": true,
-      "sort": 0,
+      "sort": -2,
+      "collection": "originals",
+      "product_type": "tee",
+      "featured": true,
       "color_label": "Black",
       "swatch": "#141414",
-      "note": "Regular fit"
+      "note": "Oversized fit"
+    },
+    {
+      "title": "ANTISOCIAL Wordmark Hoodie",
+      "slug": "antisocial-wordmark-hoodie",
+      "description": "A black pullover with a bold white ANTISOCIAL print, front pouch pocket and plain back.",
+      "prices": {
+        "INR": 1399,
+        "USD": 59.99
+      },
+      "qikink": {
+        "sku_template": "UOsHd-{color}-{size}",
+        "color_codes": {
+          "Black": "Bk"
+        },
+        "sizes": [
+          "S",
+          "M",
+          "L",
+          "XL",
+          "2XL"
+        ],
+        "size_codes": {
+          "2XL": "XXL"
+        },
+        "print_type_id": 1,
+        "designs": {
+          "fr": {
+            "width": 10,
+            "height": 13.33
+          }
+        }
+      },
+      "specs": {
+        "default": {
+          "Fit": "Relaxed pullover: lined hood without drawcord, dropped shoulders, kangaroo pocket",
+          "Fabric & Care": "80% cotton, 20% recycled polyester fleece with a cotton face. 320 GSM. Wash cold with similar colours and line dry in shade. Do not bleach, tumble dry, dry clean or iron the print.",
+          "Print": "Printed to order on the front only (direct to garment). Plain back."
+        }
+      },
+      "prints": {
+        "front": "designs/hoodie-antisocial-wordmark-front.png"
+      },
+      "photo": "photos/hoodie-antisocial-wordmark/black-2.jpg",
+      "gallery": [
+        "photos/hoodie-antisocial-wordmark/black-3.jpg",
+        "photos/hoodie-antisocial-wordmark/black-4.jpg",
+        "photos/hoodie-antisocial-wordmark/black-5.jpg",
+        "photos/hoodie-antisocial-wordmark/black-6.jpg"
+      ],
+      "variants": [
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-0_as-colour_5161",
+          "color": "Black",
+          "size": "S"
+        },
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_m_gco_black_gpr_4-0_as-colour_5161",
+          "color": "Black",
+          "size": "M"
+        },
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_l_gco_black_gpr_4-0_as-colour_5161",
+          "color": "Black",
+          "size": "L"
+        },
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_xl_gco_black_gpr_4-0_as-colour_5161",
+          "color": "Black",
+          "size": "XL"
+        },
+        {
+          "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_2xl_gco_black_gpr_4-0_as-colour_5161",
+          "color": "Black",
+          "size": "2XL"
+        }
+      ],
+      "publish": true,
+      "sort": -1,
+      "collection": "originals",
+      "product_type": "hoodie",
+      "color_label": "Black",
+      "swatch": "#141414",
+      "note": "Relaxed fit"
     },
     {
       "title": "Question Everything Hoodie",

@@ -5,7 +5,7 @@ antisocialtalks.com. Written 12 Dec 2026 as a handover. It can be followed by
 a person, or given to an AI coding agent as the task description.
 
 Repo: `anmol124124/antisocial-updated`, branch **`feature/shop-collections-hero`**
-(it includes Drop 001, the shop collections, the new ANTISOCIAL tee and the home hero).
+(it includes Drop 001, the shop collections, the ANTISOCIAL Wordmark Tee and Hoodie and the home hero).
 More detail: `web/README.md` (payments, order flow) and `cms/README.md`.
 
 **Never commit keys or card details.** Keys go only in the server's
@@ -19,7 +19,7 @@ dashboards and are never stored in a file, the repo or a chat.
 | Item | Status |
 |---|---|
 | Shop code (collections, filters, product pages, cart, Stripe checkout, Gelato + Qikink fulfilment, order emails, order job) | Done, on the branch |
-| New "The Original Antisocial Tee" (first in The Originals) | Done, on the branch. Needs the `add-products` step on each server (section 3) |
+| ANTISOCIAL Wordmark Tee + Hoodie (client handover "00 CURRENT \| ANTISOCIAL Tee + Hoodie", 12 Dec): 1st and 2nd in The Originals, tee on the home page Shop card | Done, on the branch. Needs the product and home-card steps on each server (section 3). Client: **hold checkout until their print placement and pricing are approved** |
 | Gelato API key for the live site | Created 12 Dec ("AntiSocialTalks live site"); the developer has it and will share it securely |
 | Gelato payment card | **Missing.** Nothing is printed until a card is added |
 | Qikink live API keys | **Not requested yet.** Qikink wants Sandbox test orders first, then takes about 3 days |
@@ -85,8 +85,14 @@ from the site's public address, so this can't be run from a laptop):
 SITE_URL=<site address> node ../cms/scripts/setup-drop-001.mjs "<path to the 00 CURRENT HANDOVER folder>" --dry   # check
 SITE_URL=<site address> node ../cms/scripts/setup-drop-001.mjs "<path to the 00 CURRENT HANDOVER folder>"         # apply
 
-# The new ANTISOCIAL tee (first product in The Originals):
-node scripts/shop/add-products.mjs ../assets/merch/products.json --only=tee-antisocial
+# The ANTISOCIAL Wordmark Tee and Hoodie (1st and 2nd in The Originals; the tee is Featured):
+node scripts/shop/add-products.mjs ../assets/merch/products.json --only=antisocial-wordmark-tee,antisocial-wordmark-hoodie
+
+# The home page Shop card -> the tee ("ANTISOCIAL Wordmark Tee / The Originals. One word across the chest. / Shop the tee"):
+node scripts/shop/home-shop-card.mjs ../assets/merch/home-shop-card.json
+
+# If an earlier "The Original Antisocial Tee" (slug tee-antisocial) was added to this CMS,
+# set it to Draft in the CMS (Shop Products); the Wordmark Tee replaces it.
 ```
 
 ---
@@ -147,6 +153,7 @@ Only when all of these are true:
 - [ ] Qikink live keys received, and money added to the Qikink wallet (Add money, top bar).
 - [ ] Stripe live account activated (business details, identity check, payout bank account). Stripe has confirmed that the Canadian account can accept **Indian cards in INR**. If not, India can be charged in USD; that is a small code change in `web/src/lib/markets.ts`.
 - [ ] Return / refund / shipping policy from the client is on the site as a page, linked in the footer and at checkout. Stripe expects a visible refund policy.
+- [ ] The client has approved the ANTISOCIAL Wordmark Tee and Hoodie for sale (print placement checked on Gelato's proof for the smallest and largest size, prices $39.99 / ₹569 and $59.99 / ₹1399).
 - [ ] Section 5 passed on staging.
 
 Then:

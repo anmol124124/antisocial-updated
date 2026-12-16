@@ -1,0 +1,10 @@
+{
+  "_note": "The Shop card in the home page's \"Explore AntiSocial\" section (client handover, 12 Dec 2026: the ANTISOCIAL Wordmark Tee leads the homepage merch feature). Applied with web/scripts/shop/home-shop-card.mjs.",
+  "title": "ANTISOCIAL Wordmark Tee",
+  "blurb": "The Originals. One word across the chest.",
+  "cta_label": "Shop the tee",
+  "link": "/shop/antisocial-wordmark-tee",
+  "image": "photos/tee-antisocial-wordmark/black-2.jpg",
+  "image_alt": "Two front views of the black tee with a white ANTISOCIAL chest print",
+  "image_position": null
+}

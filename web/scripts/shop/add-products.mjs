@@ -279,6 +279,8 @@ try {
   let hasModelPhoto = false;
   // How Qikink makes it for India ("qikink"); its field is added by scripts/migrations/stripe-qikink-2026-10-20.mjs.
   let hasQikink = false;
+  // Collection, product type and "Featured" ("collection", "product_type", "featured"): npm run cms:provision.
+  let hasCatalogue = false;
   if (!CHECK) {
     try {
       await api('/fields/shop_products/mockup_back');
@@ -297,6 +299,12 @@ try {
       hasQikink = true;
     } catch {
       /* field not created yet */
+    }
+    try {
+      await api('/fields/shop_products/collection');
+      hasCatalogue = true;
+    } catch {
+      /* added by npm run cms:provision (shop collections) */
     }
   }
 
@@ -497,6 +505,13 @@ try {
         ...(p.qikink && hasQikink ? { qikink: p.qikink } : {}),
         status: p.publish ? 'published' : 'draft',
         ...(p.sort != null ? { sort: p.sort } : {}),
+        ...(hasCatalogue
+          ? {
+              ...(p.collection !== undefined ? { collection: p.collection } : {}),
+              ...(p.product_type !== undefined ? { product_type: p.product_type } : {}),
+              ...(p.featured !== undefined ? { featured: Boolean(p.featured) } : {}),
+            }
+          : {}),
       };
       const existing = (await api(`/items/shop_products?filter=${q({ slug: { _eq: slug } })}&fields=id&limit=1`))?.[0];
       if (existing) await api(`/items/shop_products/${existing.id}`, { method: 'PATCH', body: row });
