@@ -294,6 +294,8 @@ const METHODS = [
 
 export function createGelato({ productPrice = 20, cancelFails = false, createFails = false } = {}) {
   const orders = new Map();
+  // Product UIDs Gelato can't make right now: a quote with any of them gets only its out-of-stock pseudo method.
+  const outOfStock = new Set();
   const quotes = [];
   const log = [];
   let n = 0;
@@ -314,7 +316,9 @@ export function createGelato({ productPrice = 20, cancelFails = false, createFai
             id: 'q1',
             itemReferenceIds: body.products.map((p) => p.itemReferenceId),
             fulfillmentCountry: body.recipient.country,
-            shipmentMethods: METHODS.map((x) => ({ ...x, currency: body.currency })),
+            shipmentMethods: body.products.some((p) => outOfStock.has(p.productUid))
+              ? [{ name: 'Standard delivery', shipmentMethodUid: 'api_out_of_stock_for_part_order', price: null, currency: body.currency }]
+              : METHODS.map((x) => ({ ...x, currency: body.currency })),
             products: body.products.map((p) => ({ ...p, price: productPrice })),
           },
         ],
@@ -361,7 +365,7 @@ export function createGelato({ productPrice = 20, cancelFails = false, createFai
     o.shipment.packages = trackingCode || trackingUrl ? [{ trackingCode, trackingUrl }] : [];
   }
 
-  return { orders, quotes, log, handle, ship };
+  return { orders, quotes, outOfStock, log, handle, ship };
 }
 
 /* ─────────────────────────── email ─────────────────────────── */

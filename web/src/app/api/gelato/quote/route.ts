@@ -37,8 +37,13 @@ export async function POST(request: Request) {
   if (!cart.ok) return NextResponse.json({ error: cart.error }, { status: 409 });
 
   try {
-    const shipmentMethods = await deliveryOptions(market, address.value.address, cart.value);
-    return NextResponse.json({ currency: MARKETS[market].currency, shipmentMethods });
+    const { methods, outOfStock } = await deliveryOptions(market, address.value.address, cart.value);
+    return NextResponse.json({
+      currency: MARKETS[market].currency,
+      shipmentMethods: methods,
+      // Items the printer can't make for this country right now: shown as out of stock, and checkout is blocked.
+      outOfStock: outOfStock.map((l) => ({ slug: l.slug, gelatoProductUid: l.gelatoProductUid, title: l.title })),
+    });
   } catch (err) {
     console.error('[gelato/quote]', err instanceof Error ? err.message : err);
     return NextResponse.json(

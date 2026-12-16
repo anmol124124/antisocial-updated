@@ -597,12 +597,27 @@ describe('POST /api/gelato/quote', () => {
     assert.equal(sent.products[0].quantity, 2);
   });
 
+  test('an item Gelato can’t make right now is named as out of stock, with no delivery options', async () => {
+    boot();
+    gelato.outOfStock.add('tee_uid_m');
+    const TEE_M = { ...TEE_S, gelatoProductUid: 'tee_uid_m', quantity: 1 };
+    const r = await quote(ADDRESS.US, [TEE_S, TEE_M]);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.shipmentMethods, []);
+    assert.deepEqual(r.body.outOfStock.map((o) => o.gelatoProductUid), ['tee_uid_m'], 'only the item that is out, found by quoting each alone');
+
+    const inStock = await quote(ADDRESS.US, [TEE_S]);
+    assert.deepEqual(inStock.body.outOfStock, []);
+    assert.equal(inStock.body.shipmentMethods.length, 2);
+  });
+
   test('India: Qikink delivers for free, and Gelato is not asked', async () => {
     boot();
     const r = await quote(ADDRESS.IN);
     assert.deepEqual(r.body, {
       currency: 'INR',
       shipmentMethods: [{ name: 'Standard delivery', shipmentMethodUid: 'qikink-standard', price: 0, currency: 'INR', minDeliveryDays: 4, maxDeliveryDays: 8 }],
+      outOfStock: [],
     });
     assert.equal(gelato.quotes.length, 0);
   });
@@ -636,6 +651,15 @@ describe('POST /api/gelato/quote', () => {
 /* ───────────────────────────── checkout ───────────────────────────── */
 
 describe('POST /api/checkout', () => {
+  test('a cart with an out-of-stock item can’t be paid for', async () => {
+    boot();
+    gelato.outOfStock.add('tee_uid_s');
+    const r = await openCheckout();
+    assert.equal(r.status, 409);
+    assert.match(r.body.error, /^Out of stock for delivery to United States: Not Anti-Opinion Tee \(Deep Black \/ S\)\. Remove it from your cart/);
+    assert.equal(stripe.sessions.size, 0, 'no payment page is opened');
+  });
+
   test('prices come from the CMS and delivery from Gelato, whatever the browser sends', async () => {
     boot();
     const r = await openCheckout({ items: [{ ...TEE_S, unitPrice: 1, price: 1, currency: 'INR' }] });

@@ -30,6 +30,9 @@ export default function CheckoutPage() {
   const unavailable = items.filter((i) => i.available === false);
 
   const [methods, setMethods] = useState<ShipMethod[]>([]);
+  // Items the printer can't make for this address right now (from the last quote).
+  const [outOfStock, setOutOfStock] = useState<{ slug: string; gelatoProductUid: string; title: string }[]>([]);
+  const stockOut = outOfStock.filter((o) => items.some((i) => i.slug === o.slug && i.gelatoProductUid === o.gelatoProductUid));
   const [chosen, setChosen] = useState<ShipMethod | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [placing, setPlacing] = useState(false);
@@ -63,6 +66,7 @@ export default function CheckoutPage() {
     setNotice('');
     setQuoting(true);
     setMethods([]);
+    setOutOfStock([]);
     setChosen(null);
     const shippingAddress = readAddress(e.currentTarget);
     setAddress(shippingAddress);
@@ -74,8 +78,10 @@ export default function CheckoutPage() {
       });
 
       const found: ShipMethod[] = body.shipmentMethods || [];
+      const out = Array.isArray(body.outOfStock) ? body.outOfStock : [];
+      setOutOfStock(out);
 
-      if (found.length === 0) {
+      if (found.length === 0 && out.length === 0) {
         setNotice('No delivery options for that address. Check the postcode and country.');
       }
       setMethods(found);
@@ -91,6 +97,7 @@ export default function CheckoutPage() {
   function onAddressEdit(e: React.FormEvent<HTMLFormElement>) {
     if ((e.target as HTMLInputElement).name === 'shipmentMethodUid' || (methods.length === 0 && !chosen)) return;
     setMethods([]);
+    setOutOfStock([]);
     setChosen(null);
     setAddress(null);
   }
@@ -174,6 +181,7 @@ export default function CheckoutPage() {
                 setMarket(e.target.value as MarketCode);
                 // A new country means new prices and shipping: quote again.
                 setMethods([]);
+                setOutOfStock([]);
                 setChosen(null);
               }}
               className={field}
@@ -188,6 +196,11 @@ export default function CheckoutPage() {
             <p className="text-xs text-ink-mute">
               We deliver to {DELIVERS_TO}. Prices are in {market.currency}.{india ? ' Delivery in India is free.' : ''}
             </p>
+            {stockOut.length > 0 && (
+              <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-700">
+                Out of stock for delivery to {market.label}: {stockOut.map((i) => i.title).join(', ')}. Remove it from your cart to continue.
+              </p>
+            )}
             {unavailable.length > 0 && (
               <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-700">
                 Not available in {market.label}: {unavailable.map((i) => i.title).join(', ')}. Remove it from your cart to continue.
@@ -279,7 +292,7 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={onPlaceOrder}
-                disabled={!chosen || !address || placing || unavailable.length > 0}
+                disabled={!chosen || !address || placing || unavailable.length > 0 || stockOut.length > 0}
                 className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-ink px-7 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-white transition hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {placing ? 'Opening secure payment…' : 'Pay and place order'}

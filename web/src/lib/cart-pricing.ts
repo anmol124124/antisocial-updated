@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { getShopProducts, imagesFor, printFilesFor, slugify, type ShopProduct, type ShopVariant } from './content';
 import { DELIVERS_TO, MARKETS, MARKET_CODES, isMarket, priceIn, type MarketCode } from './markets';
 import { MAX_LINES, clampQuantity } from './cart-limits';
-import { quoteOrder, shippingOptions, type ShippingAddress, type ShippingOption } from './gelato';
+import { quoteOrder, shippingOptions, type QuoteResponse, type ShippingAddress, type ShippingOption } from './gelato';
 import type { QikinkDesign, QikinkItem } from './qikink';
 import { siteUrl } from './env';
 import type { CartLine } from './payments';
@@ -185,9 +185,30 @@ export const INDIA_DELIVERY: ShippingOption = {
   maxDeliveryDays: 8,
 };
 
-/** The delivery options for a priced cart: Qikink's in India, Gelato's quote elsewhere. */
-export async function deliveryOptions(market: MarketCode, address: ShippingAddress, lines: CartLine[]): Promise<ShippingOption[]> {
-  if (market === 'IN') return [INDIA_DELIVERY];
-  const quote = await quoteOrder({ currency: MARKETS[market].currency, shippingAddress: address, items: gelatoItems(lines) });
-  return shippingOptions(quote);
+/** Gelato marks a cart it can't make right now with a pseudo method such as "api_out_of_stock_for_part_order". */
+const OUT_OF_STOCK = /out_of_stock/i;
+const quoteIsOutOfStock = (quote: QuoteResponse) =>
+  (quote.quotes || []).some((q) => (q.shipmentMethods || []).some((m) => OUT_OF_STOCK.test(m.shipmentMethodUid)));
+
+export type Delivery = {
+  methods: ShippingOption[];
+  /** Lines Gelato can't make for this address right now. With any of these, there are no methods. */
+  outOfStock: CartLine[];
+};
+
+/**
+ * The delivery options for a priced cart: Qikink's in India, Gelato's quote elsewhere.
+ * When Gelato says part of the cart is out of stock (it doesn't say which part), each
+ * line is quoted on its own to find out, and nothing can be paid for until it's removed.
+ */
+export async function deliveryOptions(market: MarketCode, address: ShippingAddress, lines: CartLine[]): Promise<Delivery> {
+  if (market === 'IN') return { methods: [INDIA_DELIVERY], outOfStock: [] };
+  const currency = MARKETS[market].currency;
+  const quote = await quoteOrder({ currency, shippingAddress: address, items: gelatoItems(lines) });
+  if (!quoteIsOutOfStock(quote)) return { methods: shippingOptions(quote), outOfStock: [] };
+  const alone = await Promise.all(
+    lines.map(async (line) => quoteIsOutOfStock(await quoteOrder({ currency, shippingAddress: address, items: gelatoItems([line]) }))),
+  );
+  const outOfStock = lines.filter((_, i) => alone[i]);
+  return { methods: [], outOfStock: outOfStock.length ? outOfStock : lines };
 }

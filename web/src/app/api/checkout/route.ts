@@ -51,7 +51,15 @@ export async function POST(request: Request) {
   // Delivery as the printer prices it for this address and method, not as the browser says.
   let shipping = 0;
   try {
-    const method = (await deliveryOptions(market, shippingAddress, lines)).find((m) => m.shipmentMethodUid === shipmentMethodUid);
+    const delivery = await deliveryOptions(market, shippingAddress, lines);
+    if (delivery.outOfStock.length) {
+      const items = delivery.outOfStock.map((l) => l.title).join(', ');
+      return NextResponse.json(
+        { error: `Out of stock for delivery to ${MARKETS[market].label}: ${items}. Remove it from your cart to continue.` },
+        { status: 409 },
+      );
+    }
+    const method = delivery.methods.find((m) => m.shipmentMethodUid === shipmentMethodUid);
     if (!method) throw new Error('chosen delivery option not offered');
     if (method.currency.toUpperCase() !== currency) throw new Error(`delivery quoted in ${method.currency}`);
     shipping = method.price;
