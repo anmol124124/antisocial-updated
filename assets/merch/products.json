@@ -48,6 +48,15 @@
         "photos/tee-antisocial-wordmark/black-5.jpg",
         "photos/tee-antisocial-wordmark/black-6.jpg"
       ],
+      "image_alt": {
+        "photo": "Two front views of the black tee with a white ANTISOCIAL chest print",
+        "gallery": [
+          "Plain black back of the tee",
+          "White uppercase ANTISOCIAL wordmark across the chest",
+          "Black fabric detail",
+          "Black crew neckline"
+        ]
+      },
       "variants": [
         {
           "uid": "apparel_product_gca_t-shirt_gsc_oversized_gcu_unisex_gqa_organic_gsi_s_gco_deep-black_gpr_4-0_sols_03996",
@@ -132,6 +141,15 @@
         "photos/hoodie-antisocial-wordmark/black-5.jpg",
         "photos/hoodie-antisocial-wordmark/black-6.jpg"
       ],
+      "image_alt": {
+        "photo": "Two front views of the black hoodie with a white ANTISOCIAL chest print",
+        "gallery": [
+          "Plain black back of the hoodie",
+          "White uppercase ANTISOCIAL wordmark across the chest",
+          "Black fabric detail",
+          "Black hood construction detail"
+        ]
+      },
       "variants": [
         {
           "uid": "apparel_product_gca_t-shirt_gsc_pullover_gcu_unisex_gqa_prm_gsi_s_gco_black_gpr_4-0_as-colour_5161",

@@ -235,6 +235,8 @@ export type ShopProduct = {
   mockup_back?: string | null;
   /** More photos (file ids) of the first colour, shown after the main ones; other colours have their own. */
   gallery?: string[] | null;
+  /** Descriptions of the first colour's photos for screen readers and search: the main photo and each gallery photo, in order. */
+  image_alt?: { photo?: string | null; gallery?: (string | null)[] | null } | null;
   price: number | null;
   currency: string | null;
   /** Gelato placement -> design URL, e.g. { front, back, "sleeve-left" }. Empty = print_file_url on the front. */

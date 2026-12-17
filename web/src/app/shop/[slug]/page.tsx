@@ -53,8 +53,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const galleryFor = (color: string | null): GalleryImage[] => {
     const pics = imagesFor(product, color);
     const name = color && colourNames.length > 1 ? `${product.title}, ${color}` : product.title;
+    // The client's own descriptions, when given, for the product's (first colour's) photos.
+    const alts = pics.own ? null : product.image_alt;
     const list: (GalleryImage | null)[] = [
-      pics.photo ? { src: assetUrl(pics.photo, { width: 1200, height: 1200 })!, alt: `${name}, worn by a model`, square: true } : null,
+      pics.photo ? { src: assetUrl(pics.photo, { width: 1200, height: 1200 })!, alt: alts?.photo || `${name}, worn by a model`, square: true } : null,
       pics.mockup
         ? {
             src: assetUrl(pics.mockup, pics.own ? { width: 1200, height: 1200 } : { width: 1800, height: 1200 })!,
@@ -66,7 +68,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       // More photos of this colour (a colour with its own pictures never shows another colour's).
       ...pics.gallery.map((id, i) => ({
         src: assetUrl(id, { width: 1200, height: 1200 })!,
-        alt: `${name}, photo ${i + 2}`,
+        alt: alts?.gallery?.[i] || `${name}, photo ${i + 2}`,
         square: true,
       })),
     ];

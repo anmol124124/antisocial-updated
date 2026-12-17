@@ -256,6 +256,8 @@ try {
     print_files: 'Design per placement: { "front": "<url>", "back": "<url>", "sleeve-left": "<url>" }. Filled by scripts/shop/add-products.mjs.',
     prices: 'Price per currency: { "INR": 999, "USD": 39 }. India pays INR; the US, Canada, the UK and the UAE pay USD. Filled by scripts/shop/add-products.mjs.',
     gallery: 'More photos (file ids), shown after the main photo and mockup of the first colour: ["<file id>", …]. Filled by scripts/shop/add-products.mjs.',
+    image_alt:
+      'Photo descriptions for screen readers and search: { "photo": "<main photo>", "gallery": ["<gallery photo 1>", …] } in the gallery\'s order. Filled by scripts/shop/add-products.mjs.',
     specs:
       'Specification on the product page: { "default": { "Fit": "Oversized", "Fabric": "…" }, "IN": { "Fabric": "…" } }; "IN" changes rows for India (Qikink\'s garments). A colour can add its own in colorways. Filled by scripts/shop/add-products.mjs.',
   };
@@ -342,7 +344,10 @@ try {
         const photo = await upload(resolve(folder, p.photo), `Photo: ${slug}`);
         const gallery = [];
         for (const rel of p.gallery || []) gallery.push((await upload(resolve(folder, rel), `Photo: ${slug} ${rel}`)).id);
-        await api(`/items/shop_products/${existing.id}`, { method: 'PATCH', body: { photo: photo.id, gallery: gallery.length ? gallery : null } });
+        await api(`/items/shop_products/${existing.id}`, {
+          method: 'PATCH',
+          body: { photo: photo.id, gallery: gallery.length ? gallery : null, ...(p.image_alt !== undefined ? { image_alt: p.image_alt } : {}) },
+        });
         console.log(`  ~ ${p.title}: ${paths.length} photo(s)`);
       } catch (err) {
         failed++;
@@ -465,6 +470,7 @@ try {
             ...(p.qikink && hasQikink ? { qikink: p.qikink } : {}),
             ...(p.specs ? { specs } : {}),
             ...(p.gallery ? { gallery } : {}),
+            ...(p.image_alt !== undefined ? { image_alt: p.image_alt } : {}),
           },
         });
         console.log(`  ~ ${label}: ${variants.length} variant(s) in ${colourList}${reused ? ` (${reused} file(s) already uploaded)` : ''}`);
@@ -502,6 +508,7 @@ try {
         colorways: Object.keys(colorways).length ? colorways : null,
         specs,
         gallery: gallery.length ? gallery : null,
+        image_alt: p.image_alt ?? null,
         ...(p.qikink && hasQikink ? { qikink: p.qikink } : {}),
         status: p.publish ? 'published' : 'draft',
         ...(p.sort != null ? { sort: p.sort } : {}),
