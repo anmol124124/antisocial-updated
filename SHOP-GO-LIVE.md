@@ -19,13 +19,13 @@ dashboards and are never stored in a file, the repo or a chat.
 | Item | Status |
 |---|---|
 | Shop code (collections, filters, product pages, cart, Stripe checkout, Gelato + Qikink fulfilment, order emails, order job) | Done, on the branch |
-| ANTISOCIAL Wordmark Tee + Hoodie (client handover "00 CURRENT \| ANTISOCIAL Tee + Hoodie", 12 Dec): 1st and 2nd in The Originals, tee on the home page Shop card | Done, on the branch. Needs the product and home-card steps on each server (section 3). Client: **hold checkout until their print placement and pricing are approved** |
+| ANTISOCIAL Wordmark Tee + Hoodie (client handover "00 CURRENT \| ANTISOCIAL Tee + Hoodie", 12 Dec): 1st and 2nd in The Originals, tee on the home page Shop card, the client's photo descriptions | Done, on the branch. Needs the product and home-card steps on each server (section 3). Client: **hold checkout until their print placement and pricing are approved** |
 | Gelato API key for the live site | Created 12 Dec ("AntiSocialTalks live site"); the developer has it and will share it securely |
-| Gelato payment card | **Missing.** Nothing is printed until a card is added |
-| Qikink live API keys | **Not requested yet.** Qikink wants Sandbox test orders first, then takes about 3 days |
+| Gelato payment card | Being added by the client's team (17 Dec). Nothing is printed until a card is added |
+| Qikink live API keys | **Pending with Qikink.** 3 Sandbox test orders placed and the live request submitted (16 Dec); approval asked for 17 Dec. Until then India orders go to the Qikink sandbox (keep `QIKINK_BASE_URL=https://sandbox.qikink.com`). The sandbox only accepts a few test SKUs, so the hoodie can only be checked once live keys arrive |
 | Qikink wallet | **₹0.** India orders are paid from this prepaid balance |
 | Stripe test keys | Received 16 Dec (Canadian account, test mode). Only the secret key (`sk_test_…`) is used; the site uses Stripe's hosted checkout, so the publishable key isn't needed. A test checkout in INR and in USD both opened |
-| Stripe live keys | Later, after the test run |
+| Stripe live keys | Later, after the test run. **Until then the shop can't take real payments** (test keys only accept test cards) and Gelato orders stay drafts |
 | Order emails | Sent **from** `noreply@antisocialtalks.com` by SMTP (login received 12 Dec; host and port: keep the ones already on the server). A copy of every order goes **to** `admin@antisocialtalks.com`. See section 4, step 4 |
 | Return / refund / shipping policy | Done, on the branch: the client's text (16 Dec) at `/shipping-returns` ("Shipping, Returns & Refunds"), linked in the footer and the checkout note |
 
